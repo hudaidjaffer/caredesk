@@ -10,21 +10,32 @@ function Plain($secure) { [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Ru
 Write-Host ''
 Write-Host '  Move CareDesk to a new Supabase project' -ForegroundColor Cyan
 Write-Host '  ---------------------------------------'
-Write-Host '  1) Open the NEW project in Supabase, click "Connect" (top of the page) -> Connection String'
-Write-Host '     -> Type: URI -> Method: Session pooler. Copy the line that starts with postgresql://'
-Write-Host '     To paste here: right-click in this window.'
-Write-Host ''
-$Uri = (Read-Host '  Paste the NEW connection string').Trim().Trim('"')
-if ($Uri -notmatch '^postgres(ql)?://[^:]+:.+@[^/]+/\w+') { Write-Host '  That does not look like a postgresql:// connection string. Nothing was changed.' -ForegroundColor Red; exit 1 }
-if ($Uri -match ':6543/') { Write-Host '  That is the "Transaction pooler" (port 6543). Please choose "Session pooler" (port 5432). Nothing was changed.' -ForegroundColor Red; exit 1 }
-if ($Uri -notmatch 'ca-central-1') { Write-Host '  Note: this address is not in the Canada (Central) region.' -ForegroundColor Yellow }
-
-if ($Uri -match '\[YOUR-PASSWORD\]') {
+Write-Host '  1) Open the NEW project in Supabase, click "Connect" (top of the page) -> "Direct / Connection string"'
+Write-Host '     -> Type: URI -> Method: SESSION POOLER. Copy the line that starts with postgresql://'
+Write-Host '     To paste here: right-click in this window ONCE, then press Enter.'
+$Uri = $null
+while (-not $Uri) {
   Write-Host ''
-  Write-Host '  2) Type the NEW project''s database password (hidden while you type).'
+  $in = Read-Host '  Paste the NEW connection string'
+  $in = ($in -replace '[\x00-\x1F]', '').Trim().Trim('"')          # stray Ctrl+Z etc.
+  $parts = [regex]::Matches($in, 'postgres(ql)?://\S+?(?=postgres(ql)?://|$)') | ForEach-Object { $_.Value.Trim() } | Select-Object -Unique
+  if (@($parts).Count -eq 1) { $in = @($parts)[0] }                   # pasted twice: keep one copy
+  if ($in -notmatch '^postgres(ql)?://[^:]+:.+@[^/]+/\w+$') { Write-Host '  That does not look like one connection string. Please copy it again and paste it once.' -ForegroundColor Red; continue }
+  if ($in -match ':6543/') { Write-Host '  That is the "Transaction pooler" (port 6543). Please choose Method: "Session pooler" and copy again.' -ForegroundColor Red; continue }
+  if ($in -match '@db\.[a-z0-9]+\.supabase\.co') { Write-Host '  That is the "Direct connection" (it starts with @db.). Please choose Method: "Session pooler" and copy again.' -ForegroundColor Red; continue }
+  $Uri = $in
+}
+if ($Uri -match 'ca-central-1') { Write-Host '  Region: Canada (Central). Good.' -ForegroundColor Green }
+else { Write-Host '  Note: this project is NOT in the Canada (Central) region. Close this window if that is a mistake.' -ForegroundColor Yellow }
+
+# Supabase writes [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD]
+$ph = [regex]::Match($Uri, '\[YOUR-[A-Z-]*PASSWORD\]').Value
+if ($ph) {
+  Write-Host ''
+  Write-Host '  2) Type the NEW project''s database password (nothing shows while you type), then press Enter.'
   $Password = Plain (Read-Host '  Database password' -AsSecureString)
   if (-not $Password) { Write-Host '  No password typed. Nothing was changed.' -ForegroundColor Red; exit 1 }
-  $Uri = $Uri.Replace('[YOUR-PASSWORD]', [Uri]::EscapeDataString($Password))
+  $Uri = $Uri.Replace($ph, [Uri]::EscapeDataString($Password))
 }
 
 # the project's web address comes from the connection string: user postgres.<ref> or host db.<ref>.supabase.co
