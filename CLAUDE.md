@@ -154,6 +154,30 @@ Troubleshooting already explained to owner: ERR_NGROK_4018 (authtoken), ERR_NGRO
 "Request blocked (cross-site)" (use the exact ngrok link), logged out loop (needs SECURE_COOKIES=1 + https link),
 PC must stay on / no sleep (Settings → System → Power).
 
+## 3b. Changes of 2026-12-10 (bookkeeper, 15-day trial, security, caredesk.ca)
+
+- **Trial is 15 days** (`TRIAL_DAYS = 15`, was 30). Existing clinics were NOT changed (the 4 old trials had already ended in Nov).
+- **After the trial: fully locked** (owner's choice). `expired_mode` default is now `'locked'` and the live setting was set to
+  `locked`. Locked screen ("Your free trial has ended" / "Your subscription has ended") shows the owner-panel **support email**
+  with a one-click "Email …" button (mailto with clinic name + account email). Live `support_email` set to
+  **caredesksupportt@gmail.com** (owner asked). Owner can still pick read-only in owner panel → Settings.
+- **AI chat is now an "AI bookkeeper"** (nav: Finance → AI bookkeeper). `ai.js` snapshot holds ONLY money data (patients =
+  id/name/registered, services, appointments without notes, invoices incl. subtotal/discount/tax, items, payments, expenses).
+  No clinical notes, medical fields, documents or contacts are sent; phone/email in typed questions are masked. Tools: `run_sql`,
+  `find_patients`, `propose_expense` (validated drafts, max 25, deduped; returned as `drafts` in cents; NOT saved: the
+  Assistant page shows draft cards with Add/Skip, Add = normal POST /api/expenses, audited). Patient summary, SOAP and tidy
+  document AI features are unchanged. AI still needs the owner's OpenRouter key (none saved yet), so clinics don't see it yet.
+- **Security added:** DB TLS now verifies Supabase's certificate (bundled public root `clinic-app/certs/supabase-root-2021.crt`,
+  valid to 2031; `DATABASE_CA_CERT` overrides, `DATABASE_TLS_VERIFY=0` emergency off); clinic sessions idle 2 h (was 12 h),
+  absolute 14 days (was 30), and the app returns to sign-in with a message when that happens (`cd:signed-out` event in
+  shared/api.js); common passwords / email / clinic name as password refused (`COMMON_PASSWORDS` in core.js; still no
+  capital/number/symbol rules); per-clinic hourly limits: 500 patient record views, 30 exports, 600 file opens; patient files
+  sent `no-store` (were cached 1 h).
+- **Domain caredesk.ca:** registered, parked on Hostinger DNS (dns-parking.com). Code ready: env `CANONICAL_HOST=caredesk.ca`
+  + `REDIRECT_HOSTS=caredesk-t6nm.onrender.com` makes www and the old address 301 to https://caredesk.ca (pages only, never
+  /api/). **Only set these (and PUBLIC_URL=https://caredesk.ca) in Render after the domain shows "Verified" there**, or the site breaks.
+- Tested: scratchpad `test-book.js` 44/44 (throwaway schema, DATA_DIR in scratchpad so real backups/uploads are untouched).
+
 ## 4. Architecture
 
 ```
@@ -226,7 +250,7 @@ erpclaw-main/
 
 ## 5. Business rules
 
-- Trial: `TRIAL_DAYS = 30` (owner raised it from 7 on 2026-10-17; the 4 clinics already on trial were also set to 30 days
+- Trial: `TRIAL_DAYS = 15` (since 2026-12-10; was 30, raised from 7 on 2026-10-17; the 4 clinics already on trial were also set to 30 days
   from their sign-up date, logged as owner.clinic_extend_trial), min password `MIN_PASSWORD = 8` (top of `clinic-app/core.js`; was 4 until 2026-10-04,
   existing shorter passwords still sign in). Owner explicitly wanted **no** capital/number/symbol rules; don't add them.
 - Plans: `trial | active | suspended` (+ `prev_plan`). `accessFor(clinic, settings)` computes status

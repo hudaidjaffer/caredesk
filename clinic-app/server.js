@@ -22,12 +22,18 @@ const {
 const { audit } = sec;
 
 const PORT = Number(process.env.PORT) || 3000;
+const CANONICAL_HOST = String(process.env.CANONICAL_HOST || '').toLowerCase().trim();
+const REDIRECT_HOSTS = CANONICAL_HOST
+  ? [`www.${CANONICAL_HOST}`, ...String(process.env.REDIRECT_HOSTS || '').toLowerCase().split(',').map((h) => h.trim()).filter(Boolean)]
+  : [];
 // The public website (site.js) owns "/" and the topic pages; the clinic app itself opens at /app.
 const serveStatic = staticServer(path.join(__dirname, 'dist'), { spa: false, appPaths: ['/app', '/app/'] });
 const site = require('./site');
 const RAW_UPLOAD = [/^\/api\/patients\/[\w-]+\/documents$/, /^\/api\/import\/patients\/preview$/];
 
 const today = () => new Date().toISOString().slice(0, 10);
+// A busy clinic opens maybe 100-200 patient records an hour; far more looks like someone copying records out in bulk.
+const viewLimit = (cid) => limit(`views:${cid}`, 500, 3600000, 'Too many patient records opened in the last hour. Please wait a while and try again.');
 const fileHeaders = (mime, filename) => ({ 'Content-Type': mime, 'Content-Disposition': `attachment; filename="${filename}"` });
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -141,9 +147,9 @@ async function handleApi(req, res, url, ctx) {
   if (p === '/api/auth/register' && m === 'POST') {
     rateLimit(req, 'register');
     recordAttempt(req, 'register');
-    checkPassword(body.password);
     const name = str(body.clinic_name, 200);
     if (!name) throw new HttpError(400, 'Please enter your clinic name.');
+    checkPassword(body.password, { email: body.email, name });
     const email = await core.checkRealEmail(body.email);
     if (await db.get('SELECT 1 AS x FROM clinics WHERE email = ?', email)) throw new HttpError(409, 'An account with this email already exists. Please sign in.');
     const details = { name, owner_name: str(body.owner_name, 200), phone: str(body.phone, 50),
@@ -275,7 +281,7 @@ async function handleApi(req, res, url, ctx) {
   // ---- account security (allowed even after the trial ends)
   if (p === '/api/clinic/password' && m === 'PUT') {
     if (!verifyPassword(body.current || '', clinic.password_hash)) throw new HttpError(400, 'Current password is incorrect.');
-    checkPassword(body.password);
+    checkPassword(body.password, { email: clinic.email, name: clinic.name });
     await db.run('UPDATE clinics SET password_hash = ?, password_changed_at = ? WHERE id = ?', hashPassword(body.password), now(), cid);
     await endAllSessions('clinic', cid, session.token);          // sign out every other device
     await audit(req, { clinicId: cid, actorId: cid, action: 'account.password_changed' });
@@ -326,6 +332,7 @@ async function handleApi(req, res, url, ctx) {
 
   // ---- exports (allowed read-only after the trial)
   if ((mm = p.match(/^\/api\/export\/(\w+)\.(csv|xlsx)$/)) && m === 'GET') {
+    limit(`export:${cid}`, 30, 3600000, 'Too many exports in the last hour. Please wait a while and try again.');
     const [, what, fmt] = mm;
     const name = `${what}-${today()}.${fmt}`;
     await audit(req, { clinicId: cid, actorId: cid, action: 'data.export', entity: what, detail: fmt });
@@ -389,6 +396,7 @@ async function handleApi(req, res, url, ctx) {
   }
 
   if ((mm = p.match(/^\/api\/patients\/([\w-]+)\/summary$/)) && m === 'GET') {
+    viewLimit(cid);
     const out = await data.patientSummary(cid, mm[1]);
     await audit(req, { clinicId: cid, actorId: cid, action: 'patients.view', entity: 'patients', entityId: mm[1] });
     return send(res, 200, out);
@@ -412,6 +420,7 @@ async function handleApi(req, res, url, ctx) {
   }
   if (p === '/api/documents' && m === 'GET') return send(res, 200, await data.listDocuments(cid, q));
   if ((mm = p.match(/^\/api\/documents\/([\w-]+)\/file$/)) && m === 'GET') {
+    limit(`files:${cid}`, 600, 3600000, 'Too many files opened in the last hour. Please wait a while and try again.');
     const d = await data.getDocument(mm[1], cid);
     const buf = await data.readDocumentFile(cid, d);
     const name = (d.filename || d.title || 'document').replace(/[^\w.\- ]+/g, '_').replace(/\.\w+$/, '');
@@ -419,7 +428,7 @@ async function handleApi(req, res, url, ctx) {
     if (asAttachment) await audit(req, { clinicId: cid, actorId: cid, action: 'documents.download', entity: 'documents', entityId: d.id });
     return send(res, 200, buf, {
       'Content-Type': d.mime,
-      'Cache-Control': 'private, max-age=3600',
+      'Cache-Control': 'no-store',          // patient files are never kept in a browser or proxy cache
       'Content-Disposition': `${asAttachment ? 'attachment' : 'inline'}; filename="${name}.${d.ext}"`,
       // uploaded files can never run scripts; inline styles only for the browser's own image viewer
       'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
@@ -437,6 +446,7 @@ async function handleApi(req, res, url, ctx) {
     if (!id && m === 'GET') return send(res, 200, await data.listResource(name, cid, q));
     if (!id && m === 'POST') return send(res, 201, await data.createResource(name, cid, body));
     if (id && m === 'GET') {
+      if (name === 'patients') viewLimit(cid);
       if (name === 'patients') await audit(req, { clinicId: cid, actorId: cid, action: 'patients.view', entity: 'patients', entityId: id });
       return send(res, 200, await data.getOne(data.RESOURCES[name].table, id, cid));
     }
@@ -451,6 +461,14 @@ const server = http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, { error: 'Bad request' }); }
+  // One address for everyone (and for Google): with CANONICAL_HOST=caredesk.ca, visits to the old onrender.com
+  // address or to www. are sent to https://caredesk.ca. Only GET/HEAD page visits; the API is never redirected.
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  if (CANONICAL_HOST && host !== CANONICAL_HOST && REDIRECT_HOSTS.includes(host)
+      && (req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/api/')) {
+    res.writeHead(301, { Location: `https://${CANONICAL_HOST}${url.pathname}${url.search}`, 'Cache-Control': 'no-cache' });
+    return res.end();
+  }
   const ctx = {};
   try {
     if (url.pathname.startsWith('/api/')) {

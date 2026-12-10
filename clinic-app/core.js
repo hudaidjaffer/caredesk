@@ -6,7 +6,7 @@ const dns = require('node:dns').promises;
 const { db, now } = require('./db');
 const { sha256, clientIp } = require('./security');
 
-const TRIAL_DAYS = 30;                          // free trial for new sign-ups (was 7 until 2026-10-17)
+const TRIAL_DAYS = 15;                          // free trial for new sign-ups (7 until 2026-10-17, 30 until 2026-12-10)
 const MIN_PASSWORD = 8;                         // no capital/number/symbol rules, just a minimum length
 const SECURE_COOKIES = process.env.SECURE_COOKIES === '1';   // set to 1 when served over HTTPS
 const DAY_MS = 86400000;
@@ -105,10 +105,24 @@ async function mailDomainVerdict(domain) {
   return 'unknown';
 }
 
-function checkPassword(pw) {
+// No capital/number/symbol rules (owner's choice). Only the passwords that attackers try first are refused,
+// plus the account's own email or clinic name, because accounts hold patients' personal data.
+const COMMON_PASSWORDS = new Set(`12345678 123456789 1234567890 0123456789 87654321 98765432 11111111 00000000 22222222 88888888
+12341234 11223344 12121212 123123123 147258369 password password1 password12 password123 passw0rd p@ssword p@ssw0rd
+qwertyui qwertyuiop qwerty123 qwerty12 1q2w3e4r 1qaz2wsx zaq12wsx asdfghjk asdfghjkl zxcvbnm1 abcd1234 abc12345
+abcdefgh iloveyou iloveyou1 sunshine princess football baseball welcome1 welcome123 letmein1 trustno1 starwars
+superman whatever computer internet monkey123 dragon123 master123 admin123 administrator changeme pakistan pakistan123
+lahore123 karachi123 islamabad doctor123 clinic123 dentist123 hospital caredesk caredesk123 medical123 patient123`.split(/\s+/));
+
+function checkPassword(pw, { email, name } = {}) {
   if (typeof pw !== 'string' || pw.length < MIN_PASSWORD)
     throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters.`);
   if (pw.length > 200) throw new HttpError(400, 'Password is too long.');
+  const low = pw.toLowerCase();
+  const same = (v) => v && low.replace(/\s+/g, '') === String(v).toLowerCase().replace(/\s+/g, '');
+  if (COMMON_PASSWORDS.has(low) || /^(.)\1+$/.test(pw) || same(email) || same(String(email || '').split('@')[0]) || same(name)) {
+    throw new HttpError(400, 'That password is too easy to guess. Please choose a different one.');
+  }
   return pw;
 }
 
@@ -188,7 +202,8 @@ function checkSameOrigin(req) {
 // Only a SHA-256 hash of each session token is stored, so a copied database can't be used to log in.
 
 const SESSION_RULES = {
-  clinic: { cookie: 'cd_session', absoluteMs: 30 * DAY_MS, idleMs: 12 * 3600000 },
+  // patient data: signed out after 2 hours without use, and at least every 14 days
+  clinic: { cookie: 'cd_session', absoluteMs: 14 * DAY_MS, idleMs: 2 * 3600000 },
   admin: { cookie: 'cd_admin', absoluteMs: 12 * 3600000, idleMs: 60 * 60000 },
   clinic_mfa: { cookie: 'cd_mfa', absoluteMs: 5 * 60000, idleMs: 5 * 60000 },   // between password and 2FA code
   admin_mfa: { cookie: 'cd_admin_mfa', absoluteMs: 5 * 60000, idleMs: 5 * 60000 },

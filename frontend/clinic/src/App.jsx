@@ -40,7 +40,7 @@ export default function App() {
   const boot = useCallback(async () => {
     setError(null);
     try {
-      const p = await api('/api/public-settings').catch(() => ({ product_name: 'CareDesk', trial_days: 30 }));
+      const p = await api('/api/public-settings').catch(() => ({ product_name: 'CareDesk', trial_days: 15 }));
       setPub(p);
       document.title = `${p.product_name} · Clinic Management`;
       // opened from the "Confirm my email" link in the sign-up email
@@ -66,6 +66,11 @@ export default function App() {
   }, [loadRefs]);
 
   useEffect(() => { boot(); }, [boot]);
+  useEffect(() => {
+    const out = () => { setMe(null); setLinkError('You were signed out because the app was not used for a while. Please sign in again.'); };
+    window.addEventListener('cd:signed-out', out);
+    return () => window.removeEventListener('cd:signed-out', out);
+  }, []);
 
   if (error) return <div className="lock-screen"><ErrorCard error={error} onRetry={boot} /></div>;
   if (me === undefined || !pub) return <Loading />;
@@ -232,13 +237,19 @@ function VerifyEmail({ email, onBack, onDone }) {
 
 function Locked({ me }) {
   const suspended = me.access.status === 'suspended';
+  const email = me.product.support_email;
+  const subject = `Activate ${me.product.name || 'CareDesk'}: ${me.clinic.name}`;
+  const body = `Hello,\n\nPlease activate our account.\n\nClinic: ${me.clinic.name}\nAccount email: ${me.clinic.email}\n`;
   return (
     <div className="lock-screen">
       <div className="card card-pad" style={{ maxWidth: 480, textAlign: 'center', padding: 36 }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}><Brand name={me.product.name} /></div>
         <div className="stat" style={{ justifyContent: 'center', padding: 0 }}><span className="ico tone-red"><Lock /></span></div>
-        <h1 style={{ margin: '14px 0 8px' }}>{suspended ? 'Account suspended' : 'Your free trial has ended'}</h1>
-        <p className="muted">Your records for <b>{me.clinic.name}</b> are stored safely. Please contact us to activate your account and continue.</p>
+        <h1 style={{ margin: '14px 0 8px' }}>{suspended ? 'Account suspended' : me.access.plan === 'active' ? 'Your subscription has ended' : 'Your free trial has ended'}</h1>
+        <p className="muted">Your records for <b>{me.clinic.name}</b> are stored safely and nothing has been deleted.
+          {email ? <> To activate your account and carry on, email us at <b>{email}</b>.</> : ' Please contact us to activate your account and carry on.'}</p>
+        {email && <a className="btn primary" style={{ margin: '4px 0 18px' }}
+          href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Mail /><span>Email {email}</span></a>}
         <Contact product={me.product} center />
         <button className="btn" style={{ marginTop: 22 }} onClick={logout}><LogOut /><span>Sign out</span></button>
       </div>
@@ -250,8 +261,8 @@ function Locked({ me }) {
 
 const NAV = [
   ['Clinic', [['dashboard', 'Dashboard', LayoutDashboard], ['appointments', 'Appointments', CalendarDays], ['patients', 'Patients', Users],
-    ['notes', 'Clinical notes', ClipboardList], ['documents', 'Documents', FileText], ['assistant', 'AI assistant', Sparkles]]],
-  ['Finance', [['billing', 'Billing', Receipt], ['expenses', 'Expenses', Wallet], ['reports', 'Reports', BarChart3]]],
+    ['notes', 'Clinical notes', ClipboardList], ['documents', 'Documents', FileText]]],
+  ['Finance', [['billing', 'Billing', Receipt], ['expenses', 'Expenses', Wallet], ['reports', 'Reports', BarChart3], ['assistant', 'AI bookkeeper', Sparkles]]],
   ['Manage', [['setup', 'Services & team', Stethoscope], ['settings', 'Settings', Settings]]],
 ];
 
@@ -345,7 +356,7 @@ function Shell() {
         <header className="topbar">
           <button className="btn ghost icon menu-btn" aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}><Menu /></button>
           <span className="spacer" />
-          {aiOn && page !== 'assistant' && <button className="btn sm ghost" onClick={() => go('#/assistant')}><Sparkles /><span>Ask AI</span></button>}
+          {aiOn && page !== 'assistant' && <button className="btn sm ghost" onClick={() => go('#/assistant')}><Sparkles /><span>AI bookkeeper</span></button>}
           <StatusChip />
           {canWrite && <button className="btn primary sm" onClick={() => open((close) => <AppointmentModal close={close} />)}><Plus /><span>Appointment</span></button>}
         </header>

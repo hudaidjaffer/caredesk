@@ -24,7 +24,7 @@ export default function Dashboard() {
     <>
       <PageHead title={`${greet}${first ? `, ${first}` : ''}`}
         sub={`${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${st.appointments_today} appointment${st.appointments_today === 1 ? '' : 's'} today`}>
-        {aiOn && <button className="btn" onClick={() => go('#/assistant')}><Sparkles /><span>Ask AI</span></button>}
+        {aiOn && <button className="btn" onClick={() => go('#/assistant')}><Sparkles /><span>AI bookkeeper</span></button>}
         <button className="btn" disabled={!canWrite} onClick={() => open((c) => <PatientModal close={c} />)}><UserPlus /><span>New patient</span></button>
         <button className="btn" disabled={!canWrite} onClick={() => open((c) => <InvoiceModal close={c} />)}><Receipt /><span>New invoice</span></button>
         <button className="btn primary" disabled={!canWrite} onClick={() => open((c) => <AppointmentModal close={c} />)}><CalendarDays /><span>Book appointment</span></button>

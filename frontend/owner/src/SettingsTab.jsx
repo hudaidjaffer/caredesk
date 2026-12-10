@@ -30,9 +30,9 @@ export default function SettingsTab({ me, reload }) {
           <div className="card-head"><h2><Lock />When a trial or subscription ends</h2></div>
           <div className="card-body stack">
             <label className="row" style={{ alignItems: 'flex-start', gap: 10 }}><input type="radio" name="mode" checked={f.expired_mode === 'readonly'} onChange={() => setF({ ...f, expired_mode: 'readonly' })} style={{ width: 'auto', marginTop: 4 }} />
-              <span><b>Read-only</b><br /><span className="small muted">They can sign in, view and export their data, but cannot add or edit anything. (Recommended: fair to clinics, still encourages payment.)</span></span></label>
+              <span><b>Read-only</b><br /><span className="small muted">They can sign in, view and export their data, but cannot add or edit anything.</span></span></label>
             <label className="row" style={{ alignItems: 'flex-start', gap: 10 }}><input type="radio" name="mode" checked={f.expired_mode === 'locked'} onChange={() => setF({ ...f, expired_mode: 'locked' })} style={{ width: 'auto', marginTop: 4 }} />
-              <span><b>Fully locked</b><br /><span className="small muted">They only see a "contact us to activate" screen.</span></span></label>
+              <span><b>Fully locked</b><br /><span className="small muted">They only see a "trial ended, email us to activate" screen with your support email. (Default.)</span></span></label>
             <div><button className="btn primary">Save settings</button></div>
           </div>
         </div>

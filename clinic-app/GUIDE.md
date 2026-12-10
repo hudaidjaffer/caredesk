@@ -2,7 +2,7 @@
 
 CareDesk is clinic software for dentists, therapists, physiotherapists and small medical
 practices. Clinics sign up with a real email address and a password (at least 8 characters)
-and get a **30-day free trial with unlimited use**. After that, only
+and get a **15-day free trial with unlimited use**. After that, only
 **you** (the owner) can activate them.
 
 It is made of three folders:

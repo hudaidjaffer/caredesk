@@ -4,3 +4,4 @@ data/
 node_modules/
 dist/
 *.crt
+!certs/supabase-root-2021.crt

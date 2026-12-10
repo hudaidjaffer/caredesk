@@ -34,11 +34,16 @@ function connectionConfig() {
   const local = ['localhost', '127.0.0.1', '::1'].includes(url.hostname);
   let ssl = false;
   if (!local) {
-    // Encrypted connection to Supabase. Download the Supabase CA certificate (Database settings → SSL)
-    // and set DATABASE_CA_CERT to its path to also verify the server's identity.
-    ssl = process.env.DATABASE_CA_CERT
-      ? { ca: fs.readFileSync(path.resolve(__dirname, process.env.DATABASE_CA_CERT), 'utf8'), rejectUnauthorized: true }
-      : { rejectUnauthorized: false };
+    // Encrypted connection, and the server's identity is checked, so nobody in between can pose as the database.
+    // Supabase signs its certificates with its own root (bundled in certs/, public, valid until 2031).
+    // DATABASE_CA_CERT = path to another CA file; DATABASE_TLS_VERIFY=0 turns the check off (emergency only).
+    const supabase = /\.supabase\.(com|co)$/i.test(url.hostname);
+    const caFile = process.env.DATABASE_CA_CERT
+      ? path.resolve(__dirname, process.env.DATABASE_CA_CERT)
+      : supabase ? path.join(__dirname, 'certs', 'supabase-root-2021.crt') : null;
+    if (process.env.DATABASE_TLS_VERIFY === '0') ssl = { rejectUnauthorized: false };
+    else if (caFile) ssl = { ca: fs.readFileSync(caFile, 'utf8'), rejectUnauthorized: true };
+    else ssl = { rejectUnauthorized: true };     // other hosts: must have a publicly trusted certificate
   }
   return { connectionString: url.toString(), ssl, max: Number(process.env.DB_POOL_SIZE) || 8,
     idleTimeoutMillis: 30000, connectionTimeoutMillis: 15000, application_name: 'caredesk' };
@@ -333,6 +338,9 @@ async function initWithRetry(tries = 7) {
 function friendlyDbError(err) {
   const m = String(err && err.message);
   if (/password authentication failed/i.test(m)) return new Error('Supabase rejected the database password in DATABASE_URL.');
+  if (/self.signed|certificate|CERT_|unable to verify/i.test(m)) {
+    return new Error(`The database's security certificate could not be checked (${m}). If Supabase has changed its certificate, download the new CA file in Supabase (Database settings, SSL) and set DATABASE_CA_CERT to its path.`);
+  }
   if (/ENOTFOUND|getaddrinfo/i.test(m)) return new Error('Cannot find the database host in DATABASE_URL. Check the address, or use the Supabase "Session pooler" string if your network has no IPv6.');
   if (/ENETUNREACH|EHOSTUNREACH|ECONNREFUSED|timeout/i.test(m)) return new Error(`Cannot reach the database (${m}). Check your internet connection, or use the Supabase "Session pooler" connection string.`);
   return err;
@@ -345,7 +353,7 @@ const DEFAULT_SETTINGS = {
   support_name: '',
   support_email: '',
   support_phone: '',
-  expired_mode: 'readonly',                    // readonly | locked
+  expired_mode: 'locked',                      // locked (default since 2026-12-10: only a "trial ended, email us" screen) | readonly
   ai_key: '',                                  // encrypted
   ai_model: 'anthropic/claude-sonnet-5.5',
   ai_zdr: '1',

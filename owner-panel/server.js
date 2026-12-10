@@ -39,7 +39,7 @@ function isLocalRequest(req) {
 
 async function saveAdmin(email, password) {
   const e = normEmail(email);
-  checkPassword(password);
+  checkPassword(password, { email: e });
   const existing = await db.get('SELECT id FROM admins WHERE email = ?', e);
   if (existing) {
     await db.run('UPDATE admins SET password_hash = ?, failed_logins = 0, locked_until = NULL, password_changed_at = ? WHERE id = ?',
@@ -190,7 +190,7 @@ async function handleApi(req, res, url) {
         await db.run("UPDATE clinics SET plan = COALESCE(prev_plan, 'trial'), prev_plan = NULL WHERE id = ?", c.id);
         break;
       case 'reset_password':
-        checkPassword(body.password);
+        checkPassword(body.password, { email: c.email, name: c.name });
         await db.run('UPDATE clinics SET password_hash = ?, failed_logins = 0, locked_until = NULL, password_changed_at = ? WHERE id = ?',
           hashPassword(body.password), now(), c.id);
         await endAllSessions('clinic', c.id);
@@ -271,7 +271,7 @@ async function handleApi(req, res, url) {
 
   if (p === '/api/admin/password' && m === 'PUT') {
     if (!verifyPassword(body.current || '', admin.password_hash)) throw new HttpError(400, 'Current password is incorrect.');
-    checkPassword(body.password);
+    checkPassword(body.password, { email: admin.email });
     await db.run('UPDATE admins SET password_hash = ?, password_changed_at = ? WHERE id = ?', hashPassword(body.password), now(), admin.id);
     await endAllSessions('admin', admin.id, session.token);
     await ownerAudit(req, admin.id, 'owner.password_changed');

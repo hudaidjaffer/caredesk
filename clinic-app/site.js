@@ -4,7 +4,7 @@
 const { getSettings, DEFAULT_SETTINGS, state } = require('./db');
 const { getSession } = require('./core');
 
-const UPDATED = '2026-10-18';                     // "last changed" date in sitemap.xml; bump when page text changes
+const UPDATED = '2026-12-10';                     // "last changed" date in sitemap.xml; bump when page text changes
 const TRIAL = () => require('./core').TRIAL_DAYS;
 
 // Website settings (product name, contact): cached for a minute; defaults while the database is not connected,
@@ -43,7 +43,7 @@ const FEATURES = [
 
 const COMMON_FAQ = (name, trial) => [
   [`How much does ${name} cost?`, `Every clinic starts with a ${trial}-day free trial with unlimited patients and every feature, and no card is needed. After the trial, contact us to activate your account.`],
-  ['What happens to my data when the trial ends?', 'Your records stay safe. You can still sign in, view and export everything to Excel; adding or editing needs an activated account.'],
+  ['What happens to my data when the trial ends?', 'Your records stay safe and nothing is deleted. Email us to activate your account and you carry on exactly where you left off.'],
   ['Do I need to install anything?', 'No. It works in any modern browser on a phone, tablet or computer.'],
   ['Is patient information kept private?', 'Medical details, clinical notes and uploaded documents are encrypted, every sign-in and record view is logged, and you can turn on two-step sign-in for your clinic account.'],
   ['Can I bring my existing patient list?', 'Yes. Upload an Excel or CSV file; columns such as name, phone and date of birth are matched automatically and duplicates are skipped.'],

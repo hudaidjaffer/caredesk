@@ -22,6 +22,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   } catch {
     throw new ApiError('Cannot reach the server. Check that it is running and you are online.', 0);
   }
+  // signed out on the server (e.g. 2 hours without use): let the app show the sign-in screen
+  if (res.status === 401 && !path.startsWith('/api/auth/') && path !== '/api/me') window.dispatchEvent(new Event('cd:signed-out'));
   return parse(res);
 }
 

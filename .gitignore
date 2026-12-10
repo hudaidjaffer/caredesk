@@ -9,6 +9,8 @@ secret.key
 *.db
 *.crt
 *.pem
+# public Supabase root certificate (not a secret; used to verify the database)
+!clinic-app/certs/supabase-root-2021.crt
 
 # ---- generated
 node_modules/
