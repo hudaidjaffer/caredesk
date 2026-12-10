@@ -146,9 +146,9 @@ function Auth({ pub, onSignedIn, linkError }) {
           </>
         ) : (
           <>
-            <span className="trial-pill"><Star size={15} /> {pub.trial_days}-day free trial · unlimited use</span>
+            <span className="trial-pill"><Star size={15} /> {pub.trial_days}-day free trial</span>
             <h2 style={{ marginTop: 16 }}>{mode === 'register' ? 'Start your free trial' : 'Welcome back'}</h2>
-            <p className="muted" style={{ margin: 0 }}>{mode === 'register' ? `Full access to every feature for ${pub.trial_days} days.` : 'Sign in to your clinic account.'}</p>
+            <p className="muted" style={{ margin: 0 }}>{mode === 'register' ? `Free for ${pub.trial_days} days.` : 'Sign in to your clinic account.'}</p>
             <div className="tabs">
               <button type="button" className={mode === 'register' ? 'on' : ''} onClick={() => { setMode('register'); setError(''); }}>Create account</button>
               <button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => { setMode('login'); setError(''); }}>Sign in</button>
@@ -296,7 +296,7 @@ function Banner() {
   const p = me.product;
   const contact = [p.support_email, p.support_phone].filter(Boolean).join(' · ');
   if (a.status === 'trial') {
-    return <div className="banner trial"><Star /><span><b>Free trial: {a.days_left} day{a.days_left === 1 ? '' : 's'} left.</b> Enjoy unlimited access to every feature.{contact && ` To activate, contact ${contact}.`}</span></div>;
+    return <div className="banner trial"><Star /><span><b>Free trial: {a.days_left} day{a.days_left === 1 ? '' : 's'} left.</b>{contact && ` To activate, contact ${contact}.`}</span></div>;
   }
   if (a.status === 'expired') {
     return <div className="banner expired"><Lock /><span><b>Your access has ended.</b> Your records are safe and you can still view and export them. To add or edit records again, please contact {contact || 'support'} to activate.</span></div>;

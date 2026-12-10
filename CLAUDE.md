@@ -185,8 +185,8 @@ PC must stay on / no sleep (Settings → System → Power).
 
 - Target market on the website is now **Canada** (not Pakistan). `/clinic-management-software-pakistan` 301 → 
   `/clinic-management-software-canada` (`MOVED` in site.js). Copy mentions GST/HST/PST/QST, English + French documents, Canadian cities.
-  Owner asked to drop "unlimited patients" everywhere on the site and say "no **credit** card needed".
-  Features heading is now "Your whole clinic in one place" (owner asked for something shorter than "Everything a small clinic needs").
+  Owner asked to drop "unlimited patients", "every feature" and "everything" wording (site + app sign-up/trial banner); the hero badge says only "15-day free trial"; "no **credit** card needed" stays in the FAQ and bottom banner.
+  Features heading is now "Your whole clinic in one place" (owner asked for something shorter than "Everything a small clinic needs"); on topic pages "Also included".
 - **Bilingual site**: site.js content is keyed by language (`FEATURES/COMMON_FAQ/WHO/UI` have `en` and `fr`; each `PAGES` entry has
   `lang` + `alt` = its twin). French pages under `/fr/…`, html lang fr-CA, hreflang en / fr-CA / x-default, sitemap with xhtml:link
   alternates, language link in the header (FR/EN code under 400px; header "Sign in" hidden under 520px, a "Sign in" line under the hero

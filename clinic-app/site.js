@@ -57,7 +57,7 @@ const FEATURES = {
 
 const COMMON_FAQ = {
   en: (name, trial) => [
-    [`How much does ${name} cost?`, `Every clinic starts with a ${trial}-day free trial with every feature, and no credit card is needed. After the trial, contact us to activate your account.`],
+    [`How much does ${name} cost?`, `Every clinic starts with a ${trial}-day free trial, and no credit card is needed. After the trial, contact us to activate your account.`],
     ['What happens to my data when the trial ends?', 'Your records stay safe and nothing is deleted. Email us to activate your account and you carry on exactly where you left off.'],
     ['Do I need to install anything?', 'No. It works in any modern browser on a phone, tablet or computer.'],
     ['Is patient information kept private?', 'Medical details, clinical notes and uploaded documents are encrypted, every sign-in and record view is logged, and you can turn on two-step sign-in for your clinic account.'],
@@ -65,7 +65,7 @@ const COMMON_FAQ = {
     ['Is it available in French?', 'This website is in English and French, and documents can be read in French, Punjabi, Chinese, Tagalog, Inuktitut and several other languages. The app itself is in English for now.'],
   ],
   fr: (name, trial) => [
-    [`Combien coûte ${name} ?`, `Chaque clinique commence par un essai gratuit de ${trial} jours avec toutes les fonctions, sans carte de crédit. Après l'essai, écrivez-nous pour activer votre compte.`],
+    [`Combien coûte ${name} ?`, `Chaque clinique commence par un essai gratuit de ${trial} jours, sans carte de crédit. Après l'essai, écrivez-nous pour activer votre compte.`],
     ['Qu\'arrive-t-il à mes données à la fin de l\'essai ?', 'Vos dossiers restent en sécurité et rien n\'est supprimé. Écrivez-nous pour activer votre compte et vous reprenez exactement où vous en étiez.'],
     ['Dois-je installer quelque chose ?', 'Non. Tout fonctionne dans un navigateur récent, sur téléphone, tablette ou ordinateur.'],
     ['Les renseignements des patients restent-ils confidentiels ?', 'Les renseignements médicaux, les notes cliniques et les documents téléversés sont chiffrés, chaque connexion et chaque consultation de dossier est enregistrée, et vous pouvez activer la connexion en deux étapes pour le compte de votre clinique.'],
@@ -237,25 +237,25 @@ const UI = {
   en: {
     htmlLang: 'en-CA', hreflang: 'en', code: 'EN', haveAccount: 'Already have an account?', ogLocale: 'en_CA', home: 'Home', signIn: 'Sign in', start: 'Start free trial',
     switchLabel: 'Français', switchTitle: 'Voir cette page en français', clinicTypes: 'Clinic types', pagesLabel: 'Pages',
-    pill: (t) => `${t}-day free trial · every feature · no credit card needed`,
+    pill: (t) => `${t}-day free trial`,
     seeFeatures: 'See features', builtFor: 'Built for the way you work', builtForSub: (n) => `The parts of ${n} that matter most here.`,
-    everything: 'Your whole clinic in one place', everythingElse: 'Everything else included',
+    everything: 'Your whole clinic in one place', everythingElse: 'Also included',
     oneSystem: 'One simple system instead of paper files, diaries and spreadsheets.',
     madeFor: 'Made for your kind of clinic', alsoUsed: 'Also used by', starter: 'Starter services are set up for your specialty when you sign up.',
     faq: 'Frequently asked questions', faqSub: 'Short answers to what clinics ask us most.',
-    finalH: (t) => `Try it free for ${t} days`, finalP: 'Every feature included. No credit card needed: sign up in under a minute.', finalBtn: 'Start your free trial',
+    finalH: (t) => `Try it free for ${t} days`, finalP: 'No credit card needed: sign up in under a minute.', finalBtn: 'Start your free trial',
     notFound: 'Page not found', notFoundLead: 'This page doesn\'t exist. Try one of these instead:', signInTo: (n) => `Sign in to ${n}`,
   },
   fr: {
     htmlLang: 'fr-CA', hreflang: 'fr-CA', code: 'FR', haveAccount: 'Vous avez déjà un compte ?', ogLocale: 'fr_CA', home: 'Accueil', signIn: 'Se connecter', start: 'Essai gratuit',
     switchLabel: 'English', switchTitle: 'View this page in English', clinicTypes: 'Types de cliniques', pagesLabel: 'Pages',
-    pill: (t) => `Essai gratuit de ${t} jours · toutes les fonctions · aucune carte de crédit requise`,
+    pill: (t) => `Essai gratuit de ${t} jours`,
     seeFeatures: 'Voir les fonctions', builtFor: 'Conçu pour votre façon de travailler', builtForSub: (n) => `Les fonctions de ${n} les plus utiles pour vous.`,
-    everything: 'Toute votre clinique au même endroit', everythingElse: 'Tout le reste est inclus',
+    everything: 'Toute votre clinique au même endroit', everythingElse: 'Aussi inclus',
     oneSystem: 'Un seul système simple au lieu des dossiers papier, des agendas et des feuilles de calcul.',
     madeFor: 'Conçu pour votre type de clinique', alsoUsed: 'Aussi utilisé par', starter: 'Des services de départ adaptés à votre spécialité sont créés à l\'inscription.',
     faq: 'Questions fréquentes', faqSub: 'Des réponses courtes aux questions que les cliniques nous posent le plus.',
-    finalH: (t) => `Essayez-le gratuitement pendant ${t} jours`, finalP: 'Toutes les fonctions incluses. Aucune carte de crédit requise : inscription en moins d\'une minute.', finalBtn: 'Commencer l\'essai gratuit',
+    finalH: (t) => `Essayez-le gratuitement pendant ${t} jours`, finalP: 'Aucune carte de crédit requise : inscription en moins d\'une minute.', finalBtn: 'Commencer l\'essai gratuit',
     notFound: 'Page introuvable', notFoundLead: 'Cette page n\'existe pas. Essayez plutôt l\'une de celles-ci :', signInTo: (n) => `Se connecter à ${n}`,
   },
 };
