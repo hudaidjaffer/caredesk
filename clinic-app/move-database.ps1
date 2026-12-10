@@ -44,17 +44,34 @@ if ($Uri -match '://postgres\.([a-z0-9]+):') { $ref = $Matches[1] } elseif ($Uri
 if (-not $ref) { Write-Host '  Could not find the project id in that connection string. Nothing was changed.' -ForegroundColor Red; exit 1 }
 $NewUrl = "https://$ref.supabase.co"
 
-Write-Host ''
-Write-Host '  3) In the NEW project: Project Settings -> API Keys -> "Secret keys" -> copy the sb_secret_ key.'
-$NewKey = (Plain (Read-Host '  Paste the NEW secret key' -AsSecureString)).Trim()
-if ($NewKey -notmatch '^(sb_secret_|eyJ)') { Write-Host '  That is not a secret key (it should start with sb_secret_). Nothing was changed.' -ForegroundColor Red; exit 1 }
+# Keys are taken from what you COPIED (no pasting needed): copy the key in Supabase, then press Enter here.
+# Pasting still works too. The key is never shown, and the clipboard is emptied afterwards.
+function Get-CopiedKey($label, $notThis) {
+  while ($true) {
+    $typed = (Plain (Read-Host "  Copy the $label secret key in Supabase, then press Enter here" -AsSecureString)).Trim()
+    $k = if ($typed) { $typed } else { ((Get-Clipboard -Raw) -replace '\s', '') }
+    if ($k -notmatch '^(sb_secret_|eyJ)') {
+      Write-Host '  What you copied is not a secret key (it should start with sb_secret_). Click the copy icon next to the SECRET key and press Enter again.' -ForegroundColor Red
+      continue
+    }
+    if ($notThis -and $k -eq $notThis) {
+      Write-Host '  That is the same key as before. Please copy the key from the OTHER project and press Enter again.' -ForegroundColor Red
+      continue
+    }
+    cmd /c 'echo off | clip'
+    Write-Host "  Got it (sb_secret_..., $($k.Length) characters)." -ForegroundColor Green
+    return $k
+  }
+}
 
 Write-Host ''
-Write-Host '  4) Now the OLD project (the one in Singapore): Project Settings -> API Keys -> "Secret keys" -> copy its sb_secret_ key.'
+Write-Host '  3) NEW project (caredesk-canada): Project Settings -> API Keys -> "Secret keys" -> click the copy icon.'
+$NewKey = Get-CopiedKey 'NEW' $null
+
+Write-Host ''
+Write-Host '  4) OLD project (the one in Singapore): Project Settings -> API Keys -> "Secret keys" -> click the copy icon.'
 Write-Host '     It is needed to copy the uploaded photos and documents.'
-$OldKey = (Plain (Read-Host '  Paste the OLD secret key' -AsSecureString)).Trim()
-if ($OldKey -and $OldKey -notmatch '^(sb_secret_|eyJ)') { Write-Host '  That is not a secret key. Nothing was changed.' -ForegroundColor Red; exit 1 }
-if ($OldKey -eq $NewKey) { Write-Host '  The old and new keys are the same; please copy the key from the OLD project. Nothing was changed.' -ForegroundColor Red; exit 1 }
+$OldKey = Get-CopiedKey 'OLD' $NewKey
 
 $env:NEW_DATABASE_URL = $Uri
 $env:NEW_SUPABASE_URL = $NewUrl
