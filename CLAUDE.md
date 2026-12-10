@@ -249,6 +249,9 @@ PC must stay on / no sleep (Settings → System → Power).
   new services; then move caredesk.ca custom domain to caredesk-east, www CNAME → new onrender host, suspend/delete old services
   and old Blueprint, add new onrender host to REDIRECT_HOSTS. `render-secrets.bat` puts DATABASE_URL / SUPABASE_SECRET_KEY /
   CAREDESK_KEY on the clipboard one by one for pasting into Render. Fly files kept for later (paid).
+- **LIVE 2026-12-10 on Virginia:** caredesk.ca → caredesk-east (Hostinger: A @ 216.24.57.1 unchanged, CNAME www →
+  caredesk-east.onrender.com). Owner panel now **https://caredesk-owner-east.onrender.com**. Old Singapore services (caredesk,
+  caredesk-owner, Blueprint render.yaml) to be suspended by the owner; old Supabase project kept as fallback for now.
 - (Old Fly plan) Order: owner makes Supabase Canada project → move-database.bat → fly-setup.bat → Claude runs `fly deploy --ha=false`
   (both configs; flyctl at %USERPROFILE%\.fly\bin\flyctl.exe) → checks *.fly.dev read-only → `fly certs add` caredesk.ca +
   www → owner changes Hostinger DNS → owner suspends Render services → update keepalive/render.yaml notes. No autodeploy on Fly.
