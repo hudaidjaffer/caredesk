@@ -241,7 +241,15 @@ PC must stay on / no sleep (Settings → System → Power).
   '' (= automatic). clientIp prefers `Fly-Client-IP` when FLY_APP_NAME is set. `fly-setup.bat/.ps1` (owner double-clicks):
   installs flyctl, `fly auth login`, creates both apps (--org personal), pipes DATABASE_URL/SUPABASE_URL/SUPABASE_SECRET_KEY
   from .env + CAREDESK_KEY from secret.key into `fly secrets import --stage`; refuses unless .env already points at ca-central-1.
-- Order: owner makes Supabase Canada project → move-database.bat → fly-setup.bat → Claude runs `fly deploy --ha=false`
+- **2026-12-10 data MOVED** to Supabase project caredesk-canada (ref pwlrwlpmowcremelgvyn, ca-central-1, Free); PC .env points at
+  it (old lines kept as `# before the move:`). Old Singapore project untouched = fallback; live Render still used it at that point.
+- **Owner refused to pay ("i need it for free") → Fly.io dropped. Chosen: Render Free in Virginia** (closest Render region to
+  Montreal). `render-virginia.yaml` = separate Blueprint (services caredesk-east + caredesk-owner-east, HOSTED_IN=virginia →
+  legal.js "stored in Canada, processed in the USA", TERMS_VERSION '2026-12-10-us'). Render can't change a service's region, so
+  new services; then move caredesk.ca custom domain to caredesk-east, www CNAME → new onrender host, suspend/delete old services
+  and old Blueprint, add new onrender host to REDIRECT_HOSTS. `render-secrets.bat` puts DATABASE_URL / SUPABASE_SECRET_KEY /
+  CAREDESK_KEY on the clipboard one by one for pasting into Render. Fly files kept for later (paid).
+- (Old Fly plan) Order: owner makes Supabase Canada project → move-database.bat → fly-setup.bat → Claude runs `fly deploy --ha=false`
   (both configs; flyctl at %USERPROFILE%\.fly\bin\flyctl.exe) → checks *.fly.dev read-only → `fly certs add` caredesk.ca +
   www → owner changes Hostinger DNS → owner suspends Render services → update keepalive/render.yaml notes. No autodeploy on Fly.
 

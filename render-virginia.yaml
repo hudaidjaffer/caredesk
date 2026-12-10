@@ -1,0 +1,70 @@
+# Render "Blueprint" for the Virginia (US East) services: the database is Supabase in Canada (Central, Montreal),
+# and Virginia is Render's closest region to it (Render has no Canadian region). Free plan.
+# Set up in Render with New -> Blueprint -> this repository -> Blueprint path: render-virginia.yaml
+# Two services: the clinic app (for clinics) and the owner panel (for the owner only), sharing one Supabase database.
+# Secrets (sync: false) are typed into Render's dashboard by the owner, never stored in this file.
+services:
+  - type: web
+    name: caredesk-east
+    runtime: node
+    region: virginia               # closest Render region to the Supabase project (ca-central-1, Montreal)
+    plan: free                     # change to "starter" (or in the dashboard) so the app never sleeps
+    buildCommand: cd frontend && npm ci --include=dev && npm run build:clinic && cd ../clinic-app && npm ci --omit=dev
+    startCommand: cd clinic-app && node server.js
+    healthCheckPath: /              # the website answers even while the database reconnects
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOSTED_IN             # privacy policy: stored in Canada, processed in the USA (clinics re-accept)
+        value: virginia
+      - key: SECURE_COOKIES        # HTTPS-only, __Host- cookies
+        value: "1"
+      - key: TRUST_PROXY           # real visitor IPs from Render's proxy (per-person sign-in limits)
+        value: all
+      - key: SUPABASE_URL
+        value: https://pwlrwlpmowcremelgvyn.supabase.co
+      - key: PUBLIC_URL            # the site's main address: links, Google canonical URLs, "Confirm my email" link
+        value: https://caredesk.ca
+      - key: CANONICAL_HOST        # page visits to the old address below are forwarded (301) to https://caredesk.ca
+        value: caredesk.ca
+      - key: REDIRECT_HOSTS        # the old Render address (the API there keeps working; only pages are forwarded)
+        value: caredesk-t6nm.onrender.com
+      - key: DATABASE_URL          # Supabase session pooler string, with the database password filled in
+        sync: false
+      - key: SUPABASE_SECRET_KEY   # sb_secret_... (photos/documents/backups go to Supabase Storage)
+        sync: false
+      - key: CAREDESK_KEY          # contents of clinic-app/data/secret.key on the owner's PC
+        sync: false
+
+  # The owner panel online. Extra protection in this mode (owner-panel/server.js, ONLINE): sign-in always needs
+  # password + two-step code, two-step sign-in can't be turned off here, and the encryption key is never shown.
+  # Secrets are copied from the clinic app service, so they are only typed into Render once.
+  - type: web
+    name: caredesk-owner-east
+    runtime: node
+    region: virginia
+    plan: free
+    buildCommand: cd frontend && npm ci --include=dev && npm run build:owner && cd ../clinic-app && npm ci --omit=dev
+    startCommand: cd owner-panel && node server.js
+    healthCheckPath: /              # the page answers even while the database reconnects
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: OWNER_PUBLIC
+        value: "1"
+      - key: HOSTED_IN
+        value: virginia
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: TRUST_PROXY
+        value: all
+      - key: SUPABASE_URL
+        value: https://pwlrwlpmowcremelgvyn.supabase.co
+      - key: DATABASE_URL
+        fromService: { type: web, name: caredesk-east, envVarKey: DATABASE_URL }
+      - key: SUPABASE_SECRET_KEY
+        fromService: { type: web, name: caredesk-east, envVarKey: SUPABASE_SECRET_KEY }
+      - key: CAREDESK_KEY
+        fromService: { type: web, name: caredesk-east, envVarKey: CAREDESK_KEY }

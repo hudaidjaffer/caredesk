@@ -8,10 +8,14 @@
 // have it reviewed by a Canadian lawyer.
 
 // HOSTED_IN=canada (set in fly.toml): the app runs on Fly.io in Toronto and Supabase is in Canada (Central).
+// HOSTED_IN=virginia (set in render.yaml): Supabase is in Canada (Central) but the app runs on Render in Virginia, USA,
+// so data is stored in Canada and processed in the United States.
 // Otherwise the old setup is described (Render + Supabase in Singapore). The version differs so that clinics
 // accept the policy again once their data has moved.
-const CANADA = String(process.env.HOSTED_IN || '').toLowerCase() === 'canada';
-const TERMS_VERSION = CANADA ? '2026-12-10-ca' : '2026-12-10';
+const HOSTED = String(process.env.HOSTED_IN || '').toLowerCase();
+const CANADA = HOSTED === 'canada';
+const VIRGINIA = HOSTED === 'virginia';
+const TERMS_VERSION = CANADA ? '2026-12-10-ca' : VIRGINIA ? '2026-12-10-us' : '2026-12-10';
 const UPDATED = { en: 'December 10, 2026', fr: '10 décembre 2026' };
 
 // Who the agreement is with, from owner panel -> Settings (empty values fall back to these).
@@ -22,10 +26,11 @@ function legalInfo(s) {
     legal: (s.legal_name || '').trim() || (s.support_name || '').trim() || name,
     province: (s.legal_province || '').trim() || 'Ontario',
     location: (s.data_location || '').trim(),          // owner override; empty = where it really runs (below)
-    dbLocation: (s.data_location || '').trim() || (CANADA ? 'Canada (Montreal)' : 'Singapore'),
-    appLocation: (s.data_location || '').trim() || (CANADA ? 'Canada (Toronto)' : 'Singapore'),
+    dbLocation: (s.data_location || '').trim() || (CANADA || VIRGINIA ? 'Canada (Montreal)' : 'Singapore'),
+    appLocation: (s.data_location || '').trim() || (CANADA ? 'Canada (Toronto)' : VIRGINIA ? 'United States (Virginia)' : 'Singapore'),
     host: CANADA ? 'Fly.io' : 'Render',
     canada: CANADA,
+    virginia: VIRGINIA,
     email: (s.support_email || '').trim(),
   };
 }
@@ -239,7 +244,9 @@ const PRIVACY = {
     ['4. Service providers and where data is stored', [
       'We use these service providers, who process information on our behalf under their own security and privacy commitments:',
       ...SUBPROCESSORS.en(c),
-      c.canada && !c.location
+      c.virginia && !c.location
+        ? 'Your information is stored in Canada (Supabase, Montreal), but the application server that processes it runs in the United States (Render, Virginia), so information passes through and is processed in the United States. Supabase and Render are companies based in the United States, so information kept with or processed by them may be accessible to courts, law enforcement and national security authorities under United States law. Clinics that are subject to rules about storing or processing health information outside Canada or their province (for example Quebec, or public bodies in British Columbia and Nova Scotia) must check that this is acceptable for them before using the Service.'
+        : c.canada && !c.location
         ? 'Your information is stored and processed in Canada. Supabase and Fly.io are companies based in the United States, so information kept with them could still be subject to lawful access requests under United States law. Some clinics are subject to rules about where health information may be stored or processed (for example in Quebec, or public bodies in British Columbia and Nova Scotia); they should check that this setup meets those rules before using the Service.'
         : `Your information is stored and processed outside Canada, currently in ${c.dbLocation}, and may be accessible to courts, law enforcement and national security authorities there under local law. Clinics that are subject to rules about storing health information outside Canada or their province (for example Quebec, or public bodies in British Columbia and Nova Scotia) must check that this is acceptable for them before using the Service.`,
     ]],
@@ -301,7 +308,9 @@ const PRIVACY = {
     ['4. Fournisseurs de services et lieu de stockage', [
       'Nous faisons appel aux fournisseurs de services suivants, qui traitent des renseignements pour notre compte selon leurs propres engagements de sécurité et de confidentialité :',
       ...SUBPROCESSORS.fr(c),
-      c.canada && !c.location
+      c.virginia && !c.location
+        ? "Vos renseignements sont stockés au Canada (Supabase, Montréal), mais le serveur d'application qui les traite est situé aux États-Unis (Render, Virginie); les renseignements transitent donc par les États-Unis et y sont traités. Supabase et Render sont des entreprises établies aux États-Unis; les renseignements qu'elles conservent ou traitent peuvent donc être accessibles aux tribunaux, aux forces de l'ordre et aux autorités de sécurité nationale en vertu des lois américaines. Les cliniques assujetties à des règles sur le stockage ou le traitement des renseignements de santé à l'extérieur du Canada ou de leur province (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse) doivent vérifier que cela est acceptable pour elles avant d'utiliser le Service."
+        : c.canada && !c.location
         ? "Vos renseignements sont stockés et traités au Canada. Supabase et Fly.io sont des entreprises établies aux États-Unis; les renseignements qu'elles conservent pourraient donc faire l'objet de demandes d'accès légitimes en vertu des lois américaines. Certaines cliniques sont assujetties à des règles sur le lieu de stockage ou de traitement des renseignements de santé (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse); elles doivent vérifier que cette configuration respecte ces règles avant d'utiliser le Service."
         : `Vos renseignements sont stockés et traités à l'extérieur du Canada, actuellement à ${c.dbLocation}, et peuvent être accessibles aux tribunaux, aux forces de l'ordre et aux autorités de sécurité nationale de cet endroit en vertu des lois locales. Les cliniques assujetties à des règles sur le stockage des renseignements de santé à l'extérieur du Canada ou de leur province (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse) doivent vérifier que cela est acceptable pour elles avant d'utiliser le Service.`,
     ]],
