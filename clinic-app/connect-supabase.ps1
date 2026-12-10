@@ -19,7 +19,8 @@ $Uri = $Uri.Trim().Trim('"')
 if ($Uri -notmatch '^postgres(ql)?://[^:]+:.+@[^/]+/\w+') { Write-Host '  That does not look like a postgresql:// connection string. Nothing was changed.' -ForegroundColor Red; exit 1 }
 if ($Uri -match ':6543/') { Write-Host '  That is the "Transaction pooler" (port 6543). Please choose "Session pooler" (port 5432). Nothing was changed.' -ForegroundColor Red; exit 1 }
 
-if ($Uri -match '\[YOUR-PASSWORD\]') {
+$ph = [regex]::Match($Uri, '\[YOUR-[A-Z-]*PASSWORD\]').Value   # [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD]
+if ($ph) {
   if (-not $Password) {
     Write-Host ''
     Write-Host '  2) Type your Supabase DATABASE password (letters are hidden while you type).'
@@ -28,7 +29,7 @@ if ($Uri -match '\[YOUR-PASSWORD\]') {
   }
   if (-not $Password) { Write-Host '  No password typed. Nothing was changed.' -ForegroundColor Red; exit 1 }
   # symbols in passwords would break the address, so they are encoded safely
-  $Uri = $Uri.Replace('[YOUR-PASSWORD]', [Uri]::EscapeDataString($Password))
+  $Uri = $Uri.Replace($ph, [Uri]::EscapeDataString($Password))
 }
 
 if (-not $SecretKey) {
