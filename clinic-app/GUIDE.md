@@ -244,7 +244,7 @@ Also: `/robots.txt`, `/sitemap.xml`, titles and descriptions for Google, structu
 The product name and support contact on the pages come from owner panel → Settings.
 
 **To get listed faster (Google Search Console, free):** go to search.google.com/search-console, add the property
-`https://caredesk-t6nm.onrender.com/` (URL prefix), choose **HTML tag**, and copy only the code inside `content="…"`.
+`https://caredesk.ca/` (URL prefix), choose **HTML tag**, and copy only the code inside `content="…"`.
 Give that code to your developer (it is not secret): it goes into the `GOOGLE_SITE_VERIFICATION` setting. Then click
 Verify, open **Sitemaps** and submit `sitemap.xml`. Google usually starts showing new sites within days to a few weeks.
 

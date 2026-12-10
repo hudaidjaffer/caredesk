@@ -18,7 +18,7 @@ jobs:
       - name: Visit the clinic app (wakes Render, which then queries Supabase)
         run: |
           for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 120 https://caredesk-t6nm.onrender.com/api/public-settings || true)
+            code=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 120 https://caredesk.ca/api/public-settings || true)
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ]; then cat /tmp/out.json; echo; exit 0; fi
             sleep 60

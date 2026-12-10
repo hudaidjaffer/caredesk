@@ -20,8 +20,12 @@ services:
         value: all
       - key: SUPABASE_URL
         value: https://aqmzbhgrciqojbkrwcxo.supabase.co
-      - key: PUBLIC_URL            # website address used in the "Confirm my email" link
-        value: https://caredesk-t6nm.onrender.com
+      - key: PUBLIC_URL            # the site's main address: links, Google canonical URLs, "Confirm my email" link
+        value: https://caredesk.ca
+      - key: CANONICAL_HOST        # page visits to the old address below are forwarded (301) to https://caredesk.ca
+        value: caredesk.ca
+      - key: REDIRECT_HOSTS        # the old Render address (the API there keeps working; only pages are forwarded)
+        value: caredesk-t6nm.onrender.com
       - key: DATABASE_URL          # Supabase session pooler string, with the database password filled in
         sync: false
       - key: SUPABASE_SECRET_KEY   # sb_secret_... (photos/documents/backups go to Supabase Storage)

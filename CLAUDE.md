@@ -175,7 +175,10 @@ PC must stay on / no sleep (Settings → System → Power).
   sent `no-store` (were cached 1 h).
 - **Domain caredesk.ca:** registered, parked on Hostinger DNS (dns-parking.com). Code ready: env `CANONICAL_HOST=caredesk.ca`
   + `REDIRECT_HOSTS=caredesk-t6nm.onrender.com` makes www and the old address 301 to https://caredesk.ca (pages only, never
-  /api/). **Only set these (and PUBLIC_URL=https://caredesk.ca) in Render after the domain shows "Verified" there**, or the site breaks.
+  /api/). **LIVE 2026-12-10:** owner added caredesk.ca + www in Render (service caredesk → Settings → Custom Domains; Render itself
+  redirects www → caredesk.ca) and in Hostinger DNS: A @ 216.24.57.1, CNAME www caredesk-t6nm.onrender.com (parking records deleted).
+  render.yaml now sets PUBLIC_URL=https://caredesk.ca, CANONICAL_HOST, REDIRECT_HOSTS; keepalive pings caredesk.ca. Owner panel stays
+  on https://caredesk-owner.onrender.com. Note: Render dashboard search did not find the service at first; the owner reached it via Blueprints.
 - Tested: scratchpad `test-book.js` 44/44 (throwaway schema, DATA_DIR in scratchpad so real backups/uploads are untouched).
 
 ## 4. Architecture
