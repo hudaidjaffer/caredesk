@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const CLINIC_DIR = path.join(__dirname, '..', 'clinic-app');
 const need = (m) => require(path.join(CLINIC_DIR, m));
-const { db, init, close, now, getSettings, setSetting, DATA_DIR, SCHEMA } = need('db');
+const { db, tx, init, close, now, getSettings, setSetting, DATA_DIR, SCHEMA } = need('db');
 const sec = need('security');
 const core = need('core');
 const ai = need('ai');
@@ -167,6 +167,22 @@ async function handleApi(req, res, url) {
     const t = Date.now();
     const plus = (from, d) => new Date(Math.max(t, from ? Date.parse(from) : t) + d * DAY_MS).toISOString();
     let detail = null;
+    if (body.action === 'delete') {
+      // Permanent deletion (a clinic asked to close its account; see the Privacy Policy). The owner must type the clinic's
+      // email to confirm. The activity log is kept (security records, up to 2 years); encrypted backups roll off on their own.
+      if (normEmail(body.confirm_email) !== c.email) throw new HttpError(400, 'Type the clinic\'s email address exactly to confirm.');
+      const docs = await db.all('SELECT id, ext FROM documents WHERE clinic_id = ?', c.id);
+      await tx(async (q) => {
+        for (const t of ['payments', 'invoices', 'clinical_notes', 'appointments', 'documents', 'expenses', 'patients', 'services', 'practitioners', 'ai_usage']) {
+          await q.run(`DELETE FROM ${t} WHERE clinic_id = ?`, c.id);
+        }
+        await q.run("DELETE FROM sessions WHERE kind LIKE 'clinic%' AND subject_id = ?", c.id);
+        await q.run('DELETE FROM clinics WHERE id = ?', c.id);
+      });
+      if (docs.length) await storage.remove(docs.map((d) => `${c.id}/${d.id}.${d.ext}`)).catch((e) => console.error('File clean-up:', e.message));
+      await ownerAudit(req, admin.id, 'owner.clinic_delete', { clinicId: c.id, entity: 'clinics', entityId: c.id, detail: `${c.name} <${c.email}>, ${docs.length} files` });
+      return send(res, 200, { deleted: true });
+    }
     switch (body.action) {
       case 'activate': {   // days = 0 means lifetime licence
         const until = days > 0 ? plus(c.plan === 'active' ? c.active_until : null, days) : null;
@@ -222,7 +238,7 @@ async function handleApi(req, res, url) {
 
   // ---- settings, AI, password, 2FA
   if (p === '/api/admin/settings' && m === 'PUT') {
-    for (const k of ['product_name', 'support_name', 'support_email', 'support_phone']) if (k in body) await setSetting(k, str(body[k], 200) || '');
+    for (const k of ['product_name', 'support_name', 'support_email', 'support_phone', 'legal_name', 'legal_province', 'data_location']) if (k in body) await setSetting(k, str(body[k], 200) || '');
     if (body.expired_mode) await setSetting('expired_mode', body.expired_mode === 'locked' ? 'locked' : 'readonly');
     await ownerAudit(req, admin.id, 'owner.settings_changed');
     return send(res, 200, publicSettings(await getSettings()));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, Lock, LockOpen, Pencil, RefreshCw, Search, Shield, ShieldCheck, Sparkles, Star, Users } from 'lucide-react';
+import { KeyRound, Lock, LockOpen, Pencil, RefreshCw, Search, Shield, ShieldCheck, Sparkles, Star, Trash2, Users } from 'lucide-react';
 import { api } from '../../shared/api';
 import { fmtIso, initials, usd } from '../../shared/format';
 import { Badge, Empty, ErrorCard, Field, Loading, Modal, Seg, Stat, Switch, useAsync, useConfirm, useModal, useToast } from '../../shared/ui';
@@ -79,6 +79,7 @@ function ManageModal({ close, clinic, onChanged }) {
   const [days, setDays] = useState('');
   const [pw, setPw] = useState('');
   const [note, setNote] = useState(clinic.admin_note || '');
+  const [delEmail, setDelEmail] = useState('');
   const [ai, setAi] = useState({ enabled: clinic.ai_enabled == null ? null : !!clinic.ai_enabled, limit: clinic.ai_monthly_limit ?? '' });
   const act = async (body, msg) => {
     try {
@@ -158,6 +159,22 @@ function ManageModal({ close, clinic, onChanged }) {
             <h3><Pencil />Private note</h3>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 60 }} placeholder="Payment received, plan, reminders… (only you see this)" />
             <div><button type="button" className="btn" onClick={() => act({ action: 'note', note }, 'Note saved')}>Save note</button></div>
+          </div>
+          <div className="card card-pad stack" style={{ boxShadow: 'none', gap: 10, borderColor: '#f3c4c4' }}>
+            <h3><Trash2 />Delete clinic permanently</h3>
+            <p className="small muted" style={{ margin: 0 }}>Only when the clinic asks you to close its account. Deletes the account, all patients, notes,
+              appointments, invoices, expenses and files. This cannot be undone (old encrypted backups expire on their own within about 30 days).
+              The activity log is kept. Suggest they export their data first.</p>
+            <input value={delEmail} onChange={(e) => setDelEmail(e.target.value)} placeholder={`Type ${c.email} to confirm`} autoComplete="off" />
+            <div><button type="button" className="btn danger" disabled={delEmail.trim().toLowerCase() !== c.email} onClick={async () => {
+              if (!(await confirm(`Permanently delete ${c.name} and all its data? This cannot be undone.`, { okLabel: 'Delete permanently' }))) return;
+              try {
+                await api(`/api/admin/clinics/${c.id}/action`, { method: 'POST', body: { action: 'delete', confirm_email: delEmail } });
+                toast(`${c.name} deleted`);
+                onChanged();
+                close();
+              } catch (err) { toast(err.message, true); }
+            }}><Trash2 /><span>Delete permanently</span></button></div>
           </div>
         </div>
       </div>

@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { Building2, Lock, Mail, Send } from 'lucide-react';
+import { Building2, Lock, Mail, Scale, Send } from 'lucide-react';
 import { api } from '../../shared/api';
 import { Badge, Field, useToast } from '../../shared/ui';
+
+const CLINIC_SITE = 'https://caredesk.ca';
+const PROVINCES = ['Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador', 'Nova Scotia', 'Ontario',
+  'Prince Edward Island', 'Quebec', 'Saskatchewan'];
 
 export default function SettingsTab({ me, reload }) {
   const toast = useToast();
   const s = me.settings;
   const [f, setF] = useState({ product_name: s.product_name, support_name: s.support_name, support_email: s.support_email,
-    support_phone: s.support_phone, expired_mode: s.expired_mode || 'readonly' });
+    support_phone: s.support_phone, expired_mode: s.expired_mode || 'readonly',
+    legal_name: s.legal_name || '', legal_province: s.legal_province || 'Ontario', data_location: s.data_location || 'Singapore' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <>
@@ -33,6 +38,20 @@ export default function SettingsTab({ me, reload }) {
               <span><b>Read-only</b><br /><span className="small muted">They can sign in, view and export their data, but cannot add or edit anything.</span></span></label>
             <label className="row" style={{ alignItems: 'flex-start', gap: 10 }}><input type="radio" name="mode" checked={f.expired_mode === 'locked'} onChange={() => setF({ ...f, expired_mode: 'locked' })} style={{ width: 'auto', marginTop: 4 }} />
               <span><b>Fully locked</b><br /><span className="small muted">They only see a "trial ended, email us to activate" screen with your support email. (Default.)</span></span></label>
+            <div><button className="btn primary">Save settings</button></div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head"><h2><Scale />Terms & Privacy details</h2></div>
+          <div className="card-body stack">
+            <p className="small muted" style={{ margin: 0 }}>Used in the Terms of Service, Privacy Policy and Security pages that clinics must accept
+              (<a href={`${CLINIC_SITE}/terms`} target="_blank" rel="noreferrer">view terms</a>). Have them checked by a Canadian lawyer.</p>
+            <Field label="Legal business name" hint="The person or company clinics make the agreement with. Empty = your name above, then the product name.">
+              <input value={f.legal_name} onChange={set('legal_name')} placeholder="e.g. CareDesk Software Inc." /></Field>
+            <Field label="Province whose laws apply"><select value={f.legal_province} onChange={set('legal_province')}>
+              {PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+            <Field label="Where the data is stored" hint="Your Supabase and Render region. Change it if you move them (for example to Canada).">
+              <input value={f.data_location} onChange={set('data_location')} /></Field>
             <div><button className="btn primary">Save settings</button></div>
           </div>
         </div>

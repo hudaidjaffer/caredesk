@@ -2,6 +2,7 @@
 // real 404 page. The clinic app itself lives at /app. Product name and support contact come from the owner's
 // settings, so renaming the product updates every page. Content describes only features that really exist.
 const { getSettings, DEFAULT_SETTINGS, state } = require('./db');
+const legal = require('./legal');
 const { getSession } = require('./core');
 
 const UPDATED = '2026-12-10';                     // "last changed" date in sitemap.xml; bump when page text changes
@@ -213,6 +214,20 @@ const PAGES = {
   },
 };
 
+// Legal pages (text in legal.js).
+const LEGAL_PAGES = [
+  ['/terms', '/fr/conditions', 'terms', 'Terms of Service', "Conditions d'utilisation"],
+  ['/privacy', '/fr/confidentialite', 'privacy', 'Privacy Policy', 'Politique de confidentialité'],
+  ['/security', '/fr/securite', 'security', 'Security', 'Sécurité'],
+];
+for (const [en, fr, doc, enTitle, frTitle] of LEGAL_PAGES) {
+  PAGES[en] = { lang: 'en', alt: fr, legal: doc, h1: enTitle, crumb: enTitle, title: (n) => `${enTitle} | ${n}`,
+    description: (n) => `${enTitle} for ${n}, online clinic management software.` };
+  PAGES[fr] = { lang: 'fr', alt: en, legal: doc, h1: frTitle, crumb: frTitle, title: (n) => `${frTitle} | ${n}`,
+    description: (n) => `${frTitle} de ${n}, logiciel de gestion de clinique en ligne.` };
+}
+const legalLinks = (lang) => LEGAL_PAGES.map(([en, fr, , enT, frT]) => [lang === 'en' ? en : fr, lang === 'en' ? enT : frT]);
+
 // Old addresses that moved (permanent redirects keep search rankings).
 const MOVED = { '/clinic-management-software-pakistan': '/clinic-management-software-canada' };
 
@@ -315,6 +330,7 @@ summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0;color:var(--m)}
 footer{border-top:1px solid var(--b);padding:32px 0;color:var(--m);font-size:14.5px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
 .lang{font-weight:700;font-size:14px;color:var(--m);text-decoration:none;padding:6px 8px;border-radius:8px}.lang:hover{color:var(--t);background:var(--bg)}
+.legal-doc{max-width:780px}.legal-doc h2{font-size:21px;margin:34px 0 10px}.legal-doc p,.legal-doc li{color:#33475b;font-size:15.5px}.legal-doc ul{padding-left:22px;margin:0 0 12px}.legal-doc li{margin:4px 0}.updated{color:var(--m);font-size:14.5px;margin:0}
 .crumbs{font-size:14px;color:var(--m);margin-bottom:12px}.crumbs a{color:var(--m)}
 @media (max-width:820px){nav.links{display:none}header.top .wrap{gap:10px}.brand{margin-right:auto}.hero{padding:40px 0 32px}section{padding:40px 0}.final{padding:32px 20px}}
 .m-only{display:none}.lang .s{display:none}
@@ -373,7 +389,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <main>${body}</main>
 <footer><div class="wrap">
   <div>&copy; ${new Date().getFullYear()} ${esc(name)}${s.support_email ? ` · <a href="mailto:${esc(s.support_email)}">${esc(s.support_email)}</a>` : ''}${s.support_phone ? ` · ${esc(s.support_phone)}` : ''}</div>
-  <nav aria-label="${esc(u.pagesLabel)}"><a href="${HOME[lang]}">${esc(u.home)}</a>${WHO[lang].map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}<a href="${alt || HOME[other]}" lang="${UI[other].htmlLang}">${UI[lang].switchLabel}</a><a href="/app">${esc(u.signIn)}</a></nav>
+  <nav aria-label="${esc(u.pagesLabel)}"><a href="${HOME[lang]}">${esc(u.home)}</a>${WHO[lang].map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}<a href="${alt || HOME[other]}" lang="${UI[other].htmlLang}">${UI[lang].switchLabel}</a>${legalLinks(lang).map(([href, t]) => `<a href="${href}">${esc(t)}</a>`).join('')}<a href="/app">${esc(u.signIn)}</a></nav>
 </div></footer>
 </body>
 </html>`;
@@ -390,8 +406,35 @@ function finalCta(u, trial) {
 <a class="btn" href="/app">${esc(u.finalBtn)}</a></div></div></section>`;
 }
 
+// Terms / Privacy / Security: a plain article.
+function renderLegal(req, s, path) {
+  const p = PAGES[path];
+  const lang = p.lang;
+  const u = UI[lang];
+  const name = s.product_name || 'CareDesk';
+  const base = baseUrl(req);
+  const title = p.title(name);
+  const description = p.description(name);
+  const sections = legal.legalSections(p.legal, lang, s, TRIAL());
+  const block = (lines) => {
+    let html = '';
+    let list = [];
+    const flush = () => { if (list.length) html += `<ul>${list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`; list = []; };
+    for (const l of lines) { if (l.startsWith('- ')) list.push(l.slice(2)); else { flush(); html += `<p>${esc(l)}</p>`; } }
+    flush();
+    return html;
+  };
+  const body = `<section class="hero" style="padding-bottom:28px"><div class="wrap"><div class="crumbs"><a href="${HOME[lang]}">${esc(u.home)}</a> › ${esc(p.crumb)}</div>
+<h1>${esc(p.h1)}</h1><p class="updated">${lang === 'fr' ? 'Dernière mise à jour : ' : 'Last updated: '}${esc(legal.UPDATED[lang])}</p></div></section>
+<section style="padding-top:8px"><div class="wrap legal-doc">${sections.map(([h, lines]) => (h ? `<h2>${esc(h)}</h2>` : '') + block(lines)).join('\n')}
+<p style="margin-top:34px">${legalLinks(lang).filter(([href]) => href !== path).map(([href, t]) => `<a href="${href}">${esc(t)}</a>`).join(' · ')}</p></div></section>`;
+  const jsonld = [{ '@context': 'https://schema.org', '@type': 'WebPage', url: `${base}${path}`, name: title, description, inLanguage: u.htmlLang, dateModified: legal.TERMS_VERSION }];
+  return layout({ req, s, path, lang, alt: p.alt, title, description, body, jsonld });
+}
+
 function renderPage(req, s, path) {
   const p = PAGES[path];
+  if (p.legal) return renderLegal(req, s, path);
   const lang = p.lang;
   const u = UI[lang];
   const name = s.product_name || 'CareDesk';
@@ -466,7 +509,7 @@ async function handleSite(req, res, url) {
     const urls = Object.entries(PAGES).map(([path, pg]) => {
       const en = pg.lang === 'en' ? path : pg.alt;
       const fr = pg.lang === 'fr' ? path : pg.alt;
-      return `  <url><loc>${esc(base + path)}</loc><lastmod>${UPDATED}</lastmod><priority>${path === HOME[pg.lang] ? '1.0' : '0.8'}</priority>`
+      return `  <url><loc>${esc(base + path)}</loc><lastmod>${UPDATED}</lastmod><priority>${path === HOME[pg.lang] ? '1.0' : pg.legal ? '0.3' : '0.8'}</priority>`
         + `<xhtml:link rel="alternate" hreflang="en" href="${esc(base + en)}"/><xhtml:link rel="alternate" hreflang="fr-CA" href="${esc(base + fr)}"/></url>`;
     }).join('\n');
     return out(200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`, headers('application/xml; charset=utf-8'));

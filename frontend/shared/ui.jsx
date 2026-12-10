@@ -199,7 +199,7 @@ export function Seg({ options, value, onChange }) {
   );
 }
 
-export const Field = ({ label, className = '', children }) => <label className={`f ${className}`}>{label}{children}</label>;
+export const Field = ({ label, hint, className = '', children }) => <label className={`f ${className}`}>{label}{children}{hint && <span className="small faint" style={{ fontWeight: 400 }}>{hint}</span>}</label>;
 
 export const Switch = ({ checked, onChange, children, disabled }) => (
   <label className="switch"><input type="checkbox" checked={!!checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />{children}</label>

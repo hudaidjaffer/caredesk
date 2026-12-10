@@ -56,7 +56,7 @@ export default function App() {
       }
       let m;
       try { m = await api('/api/me'); } catch (e) { if (e.status === 401) { setMe(null); return; } throw e; }
-      if (m.access.can_read) {
+      if (m.access.can_read && m.terms.accepted) {
         try { await loadRefs(); } catch (e) { if (e.status !== 403) throw e; }
       }
       setMe(m);
@@ -77,6 +77,7 @@ export default function App() {
   return (
     <ToastProvider>
       {me === null ? <Auth pub={pub} onSignedIn={boot} linkError={linkError} />
+        : !me.terms.accepted ? <AcceptTerms me={me} onDone={boot} />
         : !me.access.can_read ? <Locked me={me} />
           : <Main me={me} setMe={setMe} refs={refs} loadRefs={loadRefs} boot={boot} />}
     </ToastProvider>
@@ -101,6 +102,7 @@ function Auth({ pub, onSignedIn, linkError }) {
   const submit = async (e) => {
     e.preventDefault();
     if (mode === 'register' && (f.password || '').length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (mode === 'register' && !f.accept_terms) { setError('Please read and agree to the Terms of Service and Privacy Policy.'); return; }
     setBusy(true);
     setError('');
     try {
@@ -168,6 +170,13 @@ function Auth({ pub, onSignedIn, linkError }) {
               <Field label="Email"><input {...bind('email')} type="email" autoComplete="email" placeholder={mode === 'register' ? 'you@clinic.com' : ''} /></Field>
               <Field label="Password"><input {...bind('password')} type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 placeholder={mode === 'register' ? 'At least 8 characters' : ''} /></Field>
+              {mode === 'register' && (
+                <label className="terms-check">
+                  <input type="checkbox" checked={!!f.accept_terms} onChange={(e) => setF({ ...f, accept_terms: e.target.checked })} />
+                  <span>I have read and agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and
+                    the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>, on behalf of my clinic.</span>
+                </label>
+              )}
               <button className="btn primary block" style={{ height: 44 }} disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Start free trial' : 'Sign in'}</button>
               {mode !== 'register' && (pub.support_email || pub.support_phone) && <p className="small muted" style={{ margin: 0 }}>Forgot your password? Contact {pub.support_email || pub.support_phone}.</p>}
             </form>
@@ -230,6 +239,45 @@ function VerifyEmail({ email, onBack, onDone }) {
         </div>
       </form>
     </>
+  );
+}
+
+// Shown after sign-in when the clinic has not accepted the current Terms of Service and Privacy Policy.
+function AcceptTerms({ me, onDone }) {
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const accept = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/auth/accept-terms', { method: 'POST', body: { version: me.terms.version } });
+      await onDone();
+    } catch (err) { setError(err.message); setBusy(false); }
+  };
+  return (
+    <div className="lock-screen">
+      <div className="card card-pad" style={{ maxWidth: 520, padding: 32 }}>
+        <div style={{ marginBottom: 18 }}><Brand name={me.product.name} /></div>
+        <h1 style={{ margin: '0 0 8px' }}>Please review our terms</h1>
+        <p className="muted">Before you continue, please read and accept the {me.product.name} Terms of Service and Privacy Policy.
+          They explain how the service works, your responsibilities for your patients' information, and how we protect it.</p>
+        <ul className="stack" style={{ gap: 6, paddingLeft: 20, margin: '0 0 16px' }}>
+          <li><a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a></li>
+          <li><a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></li>
+          <li><a href="/security" target="_blank" rel="noreferrer">Security</a></li>
+        </ul>
+        {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
+        <label className="terms-check">
+          <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+          <span>I have read and agree to the Terms of Service and the Privacy Policy, on behalf of <b>{me.clinic.name}</b>.</span>
+        </label>
+        <div className="row wrap" style={{ marginTop: 18, gap: 10 }}>
+          <button className="btn primary" disabled={!ok || busy} onClick={accept}><Check /><span>{busy ? 'Please wait…' : 'Accept and continue'}</span></button>
+          <button className="btn" onClick={logout}><LogOut /><span>Sign out</span></button>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -227,6 +227,26 @@ Trial length (`TRIAL_DAYS = 30`) and minimum password length (`MIN_PASSWORD = 8`
   ```
 
 ---
+## 5b. Terms of Service, Privacy Policy and Security
+
+The website has three legal pages, in English and French: **/terms**, **/privacy** and **/security**
+(French: /fr/conditions, /fr/confidentialite, /fr/securite). They are linked at the bottom of every page.
+
+- New clinics must tick "I have read and agree to the Terms of Service and the Privacy Policy" before they can sign up.
+- Clinics that signed up earlier see a "Please review our terms" screen the next time they sign in, and can't use the
+  app until they accept. Each acceptance is saved with the date and shown in the activity log.
+- Owner panel → Settings → **Terms & Privacy details**: your legal business name, the province whose laws apply
+  (default Ontario) and where the data is stored (Singapore today). These appear in the text automatically.
+- The text was written as a careful starting point, **not by a lawyer**. Have a Canadian lawyer read it before you sign
+  real paying clinics. If you change the wording later, ask your developer to bump TERMS_VERSION in clinic-app/legal.js
+  so every clinic is asked to accept again.
+- **Data outside Canada:** the Privacy Policy says honestly that data is stored in Singapore. Some Canadian clinics
+  (Quebec, and public bodies in BC and Nova Scotia) may not be allowed to use that. Moving Supabase to its Canada region
+  removes this problem.
+- **Deleting a clinic** (when a clinic asks you to close its account, which the Privacy Policy promises within 30 days):
+  owner panel → Manage → "Delete clinic permanently", type the clinic's email, confirm. This cannot be undone.
+
+---
 ## 6a. Your public website and Google (SEO)
 
 The clinic site's address now shows a public website that search engines can read; the clinic app itself is at **/app**

@@ -150,6 +150,9 @@ CREATE TABLE IF NOT EXISTS clinics (
   ai_monthly_limit DOUBLE PRECISION            -- USD; NULL = use the owner's default
 );
 
+ALTER TABLE clinics ADD COLUMN IF NOT EXISTS terms_version TEXT;
+ALTER TABLE clinics ADD COLUMN IF NOT EXISTS terms_accepted_at TEXT;
+
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,                      -- SHA-256 of the session token
   kind TEXT NOT NULL,
@@ -353,6 +356,9 @@ const DEFAULT_SETTINGS = {
   support_name: '',
   support_email: '',
   support_phone: '',
+  legal_name: '',                              // business name in the Terms / Privacy Policy (empty = support name, then product name)
+  legal_province: 'Ontario',                   // governing law of the Terms
+  data_location: 'Singapore',                  // where Supabase + Render store/run the data (shown in the Privacy Policy)
   expired_mode: 'locked',                      // locked (default since 2026-12-10: only a "trial ended, email us" screen) | readonly
   ai_key: '',                                  // encrypted
   ai_model: 'anthropic/claude-sonnet-5.5',

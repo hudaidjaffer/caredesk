@@ -29,6 +29,7 @@ const REDIRECT_HOSTS = CANONICAL_HOST
 // The public website (site.js) owns "/" and the topic pages; the clinic app itself opens at /app.
 const serveStatic = staticServer(path.join(__dirname, 'dist'), { spa: false, appPaths: ['/app', '/app/'] });
 const site = require('./site');
+const { TERMS_VERSION } = require('./legal');
 const RAW_UPLOAD = [/^\/api\/patients\/[\w-]+\/documents$/, /^\/api\/import\/patients\/preview$/];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -62,10 +63,11 @@ async function createClinic(email, d) {
   const t = now();
   try {
     await tx(async (q) => {
-      await q.run(`INSERT INTO clinics (id, name, owner_name, email, password_hash, phone, clinic_type, plan, trial_ends_at, created_at, last_login_at, password_changed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'trial', ?, ?, ?, ?)`,
+      await q.run(`INSERT INTO clinics (id, name, owner_name, email, password_hash, phone, clinic_type, plan, trial_ends_at, created_at, last_login_at, password_changed_at,
+        terms_version, terms_accepted_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'trial', ?, ?, ?, ?, ?, ?)`,
       id, d.name, d.owner_name, email, d.password_hash, d.phone, d.type,
-      new Date(Date.now() + TRIAL_DAYS * DAY_MS).toISOString(), t, t, t);
+      new Date(Date.now() + TRIAL_DAYS * DAY_MS).toISOString(), t, t, t, d.terms_version || null, d.terms_version ? t : null);
       if (d.owner_name) {
         await q.run('INSERT INTO practitioners (id, clinic_id, name, role, color, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
           uid(), id, d.owner_name, d.type === 'dental' ? 'Dentist' : d.type === 'therapy' ? 'Therapist' : 'Practitioner', '#0e7c86', t);
@@ -141,7 +143,7 @@ async function handleApi(req, res, url, ctx) {
   if (p === '/api/public-settings' && m === 'GET') {
     const s = await getSettings();
     return send(res, 200, { product_name: s.product_name, support_name: s.support_name,
-      support_email: s.support_email, support_phone: s.support_phone, trial_days: TRIAL_DAYS });
+      support_email: s.support_email, support_phone: s.support_phone, trial_days: TRIAL_DAYS, terms_version: TERMS_VERSION });
   }
 
   if (p === '/api/auth/register' && m === 'POST') {
@@ -150,14 +152,16 @@ async function handleApi(req, res, url, ctx) {
     const name = str(body.clinic_name, 200);
     if (!name) throw new HttpError(400, 'Please enter your clinic name.');
     checkPassword(body.password, { email: body.email, name });
+    if (body.accept_terms !== true) throw new HttpError(400, 'Please read and agree to the Terms of Service and Privacy Policy.');
     const email = await core.checkRealEmail(body.email);
     if (await db.get('SELECT 1 AS x FROM clinics WHERE email = ?', email)) throw new HttpError(409, 'An account with this email already exists. Please sign in.');
     const details = { name, owner_name: str(body.owner_name, 200), phone: str(body.phone, 50),
-      type: data.STARTER_SERVICES[body.clinic_type] ? body.clinic_type : 'other', password_hash: hashPassword(body.password) };
+      type: data.STARTER_SERVICES[body.clinic_type] ? body.clinic_type : 'other', password_hash: hashPassword(body.password),
+      terms_version: TERMS_VERSION };
     const settings = await getSettings();
     if (settings.signup_verify !== '1') {             // email confirmation is on hold (off) for now
       const id = await createClinic(email, details);
-      await audit(req, { clinicId: id, actorId: id, action: 'auth.register' });
+      await audit(req, { clinicId: id, actorId: id, action: 'auth.register', detail: `accepted terms ${TERMS_VERSION}` });
       return send(res, 201, { ok: true }, { 'Set-Cookie': await createSession('clinic', id, req) });
     }
     await startSignupVerification(req, email, details, settings);
@@ -270,7 +274,19 @@ async function handleApi(req, res, url, ctx) {
     return send(res, 200, {
       clinic: data.publicClinic(clinic), access, ai: await ai.aiStatus(clinic, ai.aiConfig(settings)),
       product: { name: settings.product_name, support_name: settings.support_name, support_email: settings.support_email, support_phone: settings.support_phone },
+      terms: { version: TERMS_VERSION, accepted: clinic.terms_version === TERMS_VERSION },
     });
+  }
+
+  // ---- Terms of Service + Privacy Policy: must be accepted (again, whenever TERMS_VERSION changes) before anything else
+  if (p === '/api/auth/accept-terms' && m === 'POST') {
+    if (body.version !== TERMS_VERSION) throw new HttpError(409, 'The terms were just updated. Please reload the page and read them again.');
+    await db.run('UPDATE clinics SET terms_version = ?, terms_accepted_at = ? WHERE id = ?', TERMS_VERSION, now(), cid);
+    await audit(req, { clinicId: cid, actorId: cid, action: 'account.terms_accepted', detail: TERMS_VERSION });
+    return send(res, 200, { ok: true });
+  }
+  if (clinic.terms_version !== TERMS_VERSION) {
+    throw new HttpError(428, 'Please read and accept the Terms of Service and Privacy Policy to continue.');
   }
 
   if (!access.can_read) {

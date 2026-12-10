@@ -599,3 +599,7 @@ button { font: inherit; }
 .draft-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .draft.added { background: var(--primary-50); }
 .draft.skipped { opacity: .55; }
+
+/* sign-up / accept-terms checkbox */
+.terms-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--text-2, #475569);line-height:1.45;cursor:pointer}
+.terms-check input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--primary)}

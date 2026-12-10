@@ -197,6 +197,27 @@ PC must stay on / no sleep (Settings → System → Power).
   French month names, "(514) 555-0142" phones; Excel import matches French column names ("Prénom" + "Nom" → Nom = last name).
 - App sign-up page no longer says "Unlimited patients and records" (the trial pill "unlimited use" and trial banner were left as they are).
 
+## 3d. Terms, Privacy, Security + must-accept (2026-12-10, owner asked)
+
+- Owner asked for security/privacy terms "agreed before" use, general conditions with no liability on the owner, "from top
+  websites". Text is in `clinic-app/legal.js` (original wording modelled on common SaaS/clinic-software terms, EN + fr-CA),
+  pages /terms /privacy /security and /fr/conditions /fr/confidentialite /fr/securite (site.js LEGAL_PAGES, footer links,
+  sitemap priority 0.3). Liability: "as is", no indirect damages, cap = greater of 12 months' fees or CA$100, indemnity by the
+  clinic, "to the fullest extent permitted by law" (can't exclude everything, e.g. gross/intentional fault in Quebec).
+  Clinic = custodian of patient info, we = service provider. Privacy Policy lists subprocessors (Supabase, Render, OpenRouter,
+  Google Fonts, jsDelivr, email provider) and says data is in `data_location` (Singapore). **Keep these facts true.**
+  Owner told: get a Canadian lawyer to review; Singapore hosting is a real issue for Quebec/BC/NS clinics.
+- Owner settings (owner panel → Settings → Terms & Privacy details): `legal_name`, `legal_province` (default Ontario),
+  `data_location` (default Singapore). shared/ui.jsx Field got an optional `hint`.
+- Acceptance: `TERMS_VERSION` in legal.js (bump to make everyone re-accept). clinics.terms_version / terms_accepted_at
+  (ALTER TABLE ADD COLUMN IF NOT EXISTS in SCHEMA_SQL). Register requires `accept_terms: true` (400 otherwise). Signed-in
+  clinic whose terms_version ≠ TERMS_VERSION: /api/me works (returns terms.accepted), POST /api/auth/accept-terms {version},
+  everything else 428. App shows AcceptTerms screen. Audit: auth.register detail "accepted terms …", account.terms_accepted.
+- Owner Manage → "Delete clinic permanently" (action 'delete', must send confirm_email = clinic email): deletes all clinic
+  rows + files + sessions in one tx, keeps audit_log, audits owner.clinic_delete. Needed because the policy promises deletion
+  within 30 days on request.
+- Tested: scratchpad test-terms.js 65/65 (throwaway schemas, dropped), browser check of sign-up checkbox, accept screen, legal pages at 375px.
+
 ## 4. Architecture
 
 ```
