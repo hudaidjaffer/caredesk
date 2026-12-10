@@ -169,9 +169,7 @@ function Auth({ pub, onSignedIn, linkError }) {
               <Field label="Password"><input {...bind('password')} type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 placeholder={mode === 'register' ? 'At least 8 characters' : ''} /></Field>
               <button className="btn primary block" style={{ height: 44 }} disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Start free trial' : 'Sign in'}</button>
-              {mode === 'register'
-                ? <p className="small faint" style={{ margin: 0, textAlign: 'center' }}>No credit card needed.</p>
-                : (pub.support_email || pub.support_phone) && <p className="small muted" style={{ margin: 0 }}>Forgot your password? Contact {pub.support_email || pub.support_phone}.</p>}
+              {mode !== 'register' && (pub.support_email || pub.support_phone) && <p className="small muted" style={{ margin: 0 }}>Forgot your password? Contact {pub.support_email || pub.support_phone}.</p>}
             </form>
           </>
         )}
