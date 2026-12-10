@@ -180,6 +180,18 @@ RAG (meaning-based search across thousands of documents) can be added later if c
 
 ## 6. Putting it online for clients
 
+### Fly.io in Toronto (everything in Canada)
+Both programs run on Fly.io in Toronto (`fly.toml` = clinic app `caredesk-ca`, `fly.owner.toml` = owner panel
+`caredesk-owner-ca`), with the database in Supabase Canada (Central). Roughly US$3–4 a month per program; Fly needs a card.
+1. First move the data: section 3.3a (`clinic-app\move-database.bat`).
+2. Double-click `fly-setup.bat` (top folder): installs the Fly tool, opens Fly in your browser to sign in or sign up,
+   creates both apps and copies the four secrets from this PC into Fly (never shown on screen).
+3. Deploy (Claude does this from your PC): `fly deploy --ha=false` and `fly deploy -c fly.owner.toml --ha=false`.
+4. Domain: `fly certs add caredesk.ca` and `fly certs add www.caredesk.ca`, then change the records at Hostinger to
+   what `fly certs setup caredesk.ca` shows. Then switch off the two Render services.
+`HOSTED_IN=canada` (in the .toml files) makes the Privacy Policy say the data is stored and processed in Canada, and
+asks every clinic to accept it again. Updates are deployed with `fly deploy` (a `git push` alone no longer updates the site).
+
 The data is already online in Supabase; now the **app server** needs to run somewhere clinics can reach.
 
 1. Rent a small server (DigitalOcean, Hetzner, Hostinger VPS, AWS Lightsail; ~$5–6/month, Ubuntu) and install Node.js 22+.

@@ -1,0 +1,37 @@
+# Fly.io: the owner panel, in Toronto. Deploy with:  fly deploy -c fly.owner.toml --ha=false
+# Online mode (OWNER_PUBLIC=1): sign-in always needs password + two-step code, the encryption key is never shown.
+app = "caredesk-owner-ca"
+primary_region = "yyz"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[processes]
+  app = "node owner-panel/server.js"
+
+[env]
+  PORT = "4000"
+  OWNER_PUBLIC = "1"
+  HOSTED_IN = "canada"
+  REQUIRE_KEY_ENV = "1"
+  SECURE_COOKIES = "1"
+  TRUST_PROXY = "all"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "stop"        # sleeps when unused (cheaper); wakes in a few seconds when opened
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

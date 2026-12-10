@@ -223,6 +223,9 @@ function clientIp(req) {
   if (!req) return null;
   const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
   if (TRUST_PROXY && (TRUST_ANY || ip === '127.0.0.1' || ip === '::1')) {
+    // Fly.io's proxy always sets Fly-Client-IP itself (a visitor can't fake it there)
+    const fly = process.env.FLY_APP_NAME && String(req.headers['fly-client-ip'] || '').trim();
+    if (fly && fly.length <= 64) return fly.replace(/^::ffff:/, '');
     const fwd = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).pop();
     if (fwd && fwd.length <= 64) return fwd.replace(/^::ffff:/, '');
   }

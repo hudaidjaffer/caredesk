@@ -231,7 +231,19 @@ PC must stay on / no sleep (Settings → System → Power).
   render.yaml SUPABASE_URL; legal text (legal.js uses one `data_location` for both Supabase and Render, and line ~234
   says "stored and processed outside Canada" — must be rewritten once the app server location is decided).
   **Render has no Canadian region**; the app server is in Singapore, and Singapore↔Montreal database round trips would
-  make every page slow, so the app server must move too (Render Ohio/Virginia = new services, or a Canadian host).
+  make every page slow, so the app server must move too. **Owner chose a Canadian host → Fly.io Toronto (yyz).**
+- Prepared + tested (scratchpad test-fly.js 17/17, test-terms.js 65/65): root `Dockerfile` (node:24-slim, builds both
+  frontends, DATA_DIR=/data, USER node), allow-list `.dockerignore` (only frontend/clinic-app/owner-panel; .env, data/,
+  *.key, *.db, *.backup excluded; verified 79 files, no secrets), `fly.toml` (app caredesk-ca, always on, 512 MB) and
+  `fly.owner.toml` (caredesk-owner-ca, OWNER_PUBLIC=1, auto-stop, 256 MB). Env HOSTED_IN=canada → legal.js names Fly.io
+  Toronto + Supabase Montreal, "stored and processed in Canada" (+ US-company lawful-access caveat), TERMS_VERSION
+  becomes '2026-12-10-ca' (re-accept). Without it (Render) the old Singapore wording stays. data_location default is now
+  '' (= automatic). clientIp prefers `Fly-Client-IP` when FLY_APP_NAME is set. `fly-setup.bat/.ps1` (owner double-clicks):
+  installs flyctl, `fly auth login`, creates both apps (--org personal), pipes DATABASE_URL/SUPABASE_URL/SUPABASE_SECRET_KEY
+  from .env + CAREDESK_KEY from secret.key into `fly secrets import --stage`; refuses unless .env already points at ca-central-1.
+- Order: owner makes Supabase Canada project → move-database.bat → fly-setup.bat → Claude runs `fly deploy --ha=false`
+  (both configs; flyctl at %USERPROFILE%\.fly\bin\flyctl.exe) → checks *.fly.dev read-only → `fly certs add` caredesk.ca +
+  www → owner changes Hostinger DNS → owner suspends Render services → update keepalive/render.yaml notes. No autodeploy on Fly.
 
 ## 4. Architecture
 

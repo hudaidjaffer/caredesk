@@ -3,11 +3,15 @@
 // again on their next sign-in and can't use the app until they do. Bump TERMS_VERSION whenever the terms or privacy
 // policy change in a way clinics should agree to again.
 //
-// Facts used here must stay true. If hosting moves, change "Data location" in owner panel -> Settings; if a new outside
+// Facts used here must stay true. Hosting location comes from HOSTED_IN (below) unless the owner typed a "Data location"; if a new outside
 // service starts receiving data, add it to SUBPROCESSORS. This text was written as a starting point: the owner was told to
 // have it reviewed by a Canadian lawyer.
 
-const TERMS_VERSION = '2026-12-10';
+// HOSTED_IN=canada (set in fly.toml): the app runs on Fly.io in Toronto and Supabase is in Canada (Central).
+// Otherwise the old setup is described (Render + Supabase in Singapore). The version differs so that clinics
+// accept the policy again once their data has moved.
+const CANADA = String(process.env.HOSTED_IN || '').toLowerCase() === 'canada';
+const TERMS_VERSION = CANADA ? '2026-12-10-ca' : '2026-12-10';
 const UPDATED = { en: 'December 10, 2026', fr: '10 décembre 2026' };
 
 // Who the agreement is with, from owner panel -> Settings (empty values fall back to these).
@@ -17,7 +21,11 @@ function legalInfo(s) {
     name,
     legal: (s.legal_name || '').trim() || (s.support_name || '').trim() || name,
     province: (s.legal_province || '').trim() || 'Ontario',
-    location: (s.data_location || '').trim() || 'Singapore',
+    location: (s.data_location || '').trim(),          // owner override; empty = where it really runs (below)
+    dbLocation: (s.data_location || '').trim() || (CANADA ? 'Canada (Montreal)' : 'Singapore'),
+    appLocation: (s.data_location || '').trim() || (CANADA ? 'Canada (Toronto)' : 'Singapore'),
+    host: CANADA ? 'Fly.io' : 'Render',
+    canada: CANADA,
     email: (s.support_email || '').trim(),
   };
 }
@@ -186,16 +194,16 @@ const TERMS = {
 
 const SUBPROCESSORS = {
   en: (c) => [
-    `- Supabase: database, file storage and encrypted backups. Data centre: ${c.location}.`,
-    `- Render: runs the application (web hosting). Data centre: ${c.location}.`,
+    `- Supabase: database, file storage and encrypted backups. Data centre: ${c.dbLocation}.`,
+    `- ${c.host}: runs the application (web hosting). Data centre: ${c.appLocation}.`,
     '- OpenRouter and the AI model provider it routes a request to: only when a clinic uses an optional AI feature and the AI features are switched on. Requests are sent with data collection refused, patient contact details are never included, and patient names can be replaced by codes.',
     '- Google Fonts: the website and app download fonts from Google, which receives your device\'s IP address and browser details, as with any website you visit.',
     '- jsDelivr: delivers the text-reading program and language files to your browser. Your photos are read on your own device and are not sent to jsDelivr.',
     '- Email provider: only if we send you email (for example, sign-up confirmation codes, when switched on).',
   ],
   fr: (c) => [
-    `- Supabase : base de données, stockage de fichiers et sauvegardes chiffrées. Centre de données : ${c.location}.`,
-    `- Render : exécution de l'application (hébergement Web). Centre de données : ${c.location}.`,
+    `- Supabase : base de données, stockage de fichiers et sauvegardes chiffrées. Centre de données : ${c.dbLocation}.`,
+    `- ${c.host} : exécution de l'application (hébergement Web). Centre de données : ${c.appLocation}.`,
     '- OpenRouter et le fournisseur de modèle d\'IA vers lequel il dirige une requête : seulement lorsqu\'une clinique utilise une fonction d\'IA facultative et que ces fonctions sont activées. Les requêtes sont envoyées en refusant la collecte de données, les coordonnées des patients ne sont jamais incluses et les noms des patients peuvent être remplacés par des codes.',
     '- Google Fonts : le site et l\'application téléchargent des polices de Google, qui reçoit l\'adresse IP et les détails du navigateur de votre appareil, comme pour tout site que vous visitez.',
     '- jsDelivr : fournit à votre navigateur le programme de lecture de texte et les fichiers de langue. Vos photos sont lues sur votre propre appareil et ne sont pas envoyées à jsDelivr.',
@@ -231,7 +239,9 @@ const PRIVACY = {
     ['4. Service providers and where data is stored', [
       'We use these service providers, who process information on our behalf under their own security and privacy commitments:',
       ...SUBPROCESSORS.en(c),
-      `Your information is stored and processed outside Canada, currently in ${c.location}, and may be accessible to courts, law enforcement and national security authorities there under local law. Clinics that are subject to rules about storing health information outside Canada or their province (for example Quebec, or public bodies in British Columbia and Nova Scotia) must check that this is acceptable for them before using the Service.`,
+      c.canada && !c.location
+        ? 'Your information is stored and processed in Canada. Supabase and Fly.io are companies based in the United States, so information kept with them could still be subject to lawful access requests under United States law. Some clinics are subject to rules about where health information may be stored or processed (for example in Quebec, or public bodies in British Columbia and Nova Scotia); they should check that this setup meets those rules before using the Service.'
+        : `Your information is stored and processed outside Canada, currently in ${c.dbLocation}, and may be accessible to courts, law enforcement and national security authorities there under local law. Clinics that are subject to rules about storing health information outside Canada or their province (for example Quebec, or public bodies in British Columbia and Nova Scotia) must check that this is acceptable for them before using the Service.`,
     ]],
     ['5. When we disclose information', [
       '- to the service providers listed above, only as needed to run the Service;',
@@ -291,7 +301,9 @@ const PRIVACY = {
     ['4. Fournisseurs de services et lieu de stockage', [
       'Nous faisons appel aux fournisseurs de services suivants, qui traitent des renseignements pour notre compte selon leurs propres engagements de sécurité et de confidentialité :',
       ...SUBPROCESSORS.fr(c),
-      `Vos renseignements sont stockés et traités à l'extérieur du Canada, actuellement à ${c.location}, et peuvent être accessibles aux tribunaux, aux forces de l'ordre et aux autorités de sécurité nationale de cet endroit en vertu des lois locales. Les cliniques assujetties à des règles sur le stockage des renseignements de santé à l'extérieur du Canada ou de leur province (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse) doivent vérifier que cela est acceptable pour elles avant d'utiliser le Service.`,
+      c.canada && !c.location
+        ? "Vos renseignements sont stockés et traités au Canada. Supabase et Fly.io sont des entreprises établies aux États-Unis; les renseignements qu'elles conservent pourraient donc faire l'objet de demandes d'accès légitimes en vertu des lois américaines. Certaines cliniques sont assujetties à des règles sur le lieu de stockage ou de traitement des renseignements de santé (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse); elles doivent vérifier que cette configuration respecte ces règles avant d'utiliser le Service."
+        : `Vos renseignements sont stockés et traités à l'extérieur du Canada, actuellement à ${c.dbLocation}, et peuvent être accessibles aux tribunaux, aux forces de l'ordre et aux autorités de sécurité nationale de cet endroit en vertu des lois locales. Les cliniques assujetties à des règles sur le stockage des renseignements de santé à l'extérieur du Canada ou de leur province (par exemple au Québec, ou les organismes publics de la Colombie-Britannique et de la Nouvelle-Écosse) doivent vérifier que cela est acceptable pour elles avant d'utiliser le Service.`,
     ]],
     ['5. Quand nous communiquons des renseignements', [
       '- aux fournisseurs de services énumérés ci-dessus, uniquement dans la mesure nécessaire pour faire fonctionner le Service;',

@@ -358,7 +358,7 @@ const DEFAULT_SETTINGS = {
   support_phone: '',
   legal_name: '',                              // business name in the Terms / Privacy Policy (empty = support name, then product name)
   legal_province: 'Ontario',                   // governing law of the Terms
-  data_location: 'Singapore',                  // where Supabase + Render store/run the data (shown in the Privacy Policy)
+  data_location: '',                           // override for the Privacy Policy; empty = where it really runs (legal.js HOSTED_IN)
   expired_mode: 'locked',                      // locked (default since 2026-12-10: only a "trial ended, email us" screen) | readonly
   ai_key: '',                                  // encrypted
   ai_model: 'anthropic/claude-sonnet-5.5',

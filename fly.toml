@@ -1,0 +1,35 @@
+# Fly.io: the clinic app, in Toronto. Deploy with:  fly deploy --ha=false
+# Secrets (set once with fly-setup.bat, never in this file): DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, CAREDESK_KEY
+app = "caredesk-ca"
+primary_region = "yyz"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3000"
+  HOSTED_IN = "canada"               # Privacy Policy names Canada (legal.js)
+  REQUIRE_KEY_ENV = "1"              # refuse to start without CAREDESK_KEY
+  SECURE_COOKIES = "1"
+  TRUST_PROXY = "all"                # real visitor IPs (Fly-Client-IP)
+  PUBLIC_URL = "https://caredesk.ca"
+  CANONICAL_HOST = "caredesk.ca"
+  REDIRECT_HOSTS = "caredesk-ca.fly.dev,caredesk-t6nm.onrender.com"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"         # always on: no sleeping like Render's free plan
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,19 @@
+# Only these three folders are sent to Fly's builder; everything else (ERPClaw files, git history) stays here.
+*
+!frontend
+!clinic-app
+!owner-panel
+
+# Never send secrets or local data
+**/.env
+**/.env.*
+!clinic-app/.env.example
+**/data
+**/*.key
+**/*.db
+**/*.backup
+**/*.log
+
+# Rebuilt inside the image
+**/node_modules
+**/dist

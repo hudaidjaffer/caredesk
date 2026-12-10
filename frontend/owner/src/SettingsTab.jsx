@@ -12,7 +12,7 @@ export default function SettingsTab({ me, reload }) {
   const s = me.settings;
   const [f, setF] = useState({ product_name: s.product_name, support_name: s.support_name, support_email: s.support_email,
     support_phone: s.support_phone, expired_mode: s.expired_mode || 'readonly',
-    legal_name: s.legal_name || '', legal_province: s.legal_province || 'Ontario', data_location: s.data_location || 'Singapore' });
+    legal_name: s.legal_name || '', legal_province: s.legal_province || 'Ontario', data_location: s.data_location || '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <>
@@ -50,7 +50,7 @@ export default function SettingsTab({ me, reload }) {
               <input value={f.legal_name} onChange={set('legal_name')} placeholder="e.g. CareDesk Software Inc." /></Field>
             <Field label="Province whose laws apply"><select value={f.legal_province} onChange={set('legal_province')}>
               {PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
-            <Field label="Where the data is stored" hint="Your Supabase and Render region. Change it if you move them (for example to Canada).">
+            <Field label="Where the data is stored" hint="Leave empty: the policy then names the real places (Canada once the app runs on Fly.io). Fill in only to override.">
               <input value={f.data_location} onChange={set('data_location')} /></Field>
             <div><button className="btn primary">Save settings</button></div>
           </div>
