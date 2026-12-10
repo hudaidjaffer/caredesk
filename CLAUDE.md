@@ -218,6 +218,21 @@ PC must stay on / no sleep (Settings → System → Power).
   within 30 days on request.
 - Tested: scratchpad test-terms.js 65/65 (throwaway schemas, dropped), browser check of sign-up checkbox, accept screen, legal pages at 375px.
 
+## 3e. Moving Supabase to Canada (started 2026-12-10, owner asked)
+
+- Supabase can't change a project's region. Tool: `clinic-app/move-database.bat` → `move-database.ps1` (asks new URI +
+  password, new sb_secret key, OLD sb_secret key, hidden) → `node tools/move-database.js` (env NEW_DATABASE_URL,
+  NEW_SUPABASE_URL, NEW_SUPABASE_SECRET_KEY, OLD_SUPABASE_SECRET_KEY; NEW_DB_SCHEMA only for tests). It verifies the key,
+  dumps every table except sessions, saves a normal encrypted backup, restores into the new DB in a child process
+  (refuses if the new DB has clinics/admins unless --replace), copies document files + backups/ bucket objects byte for
+  byte, compares row counts; then the .ps1 rewrites .env (old lines kept as `# before the move:` comments).
+  Uses process.exitCode, not process.exit (hard exit after fetch crashes Node on Windows). Tested: scratchpad test-move.js 15/15.
+- Not done yet: the owner creating the Canada project and running it; Render env (DATABASE_URL, SUPABASE_SECRET_KEY) +
+  render.yaml SUPABASE_URL; legal text (legal.js uses one `data_location` for both Supabase and Render, and line ~234
+  says "stored and processed outside Canada" — must be rewritten once the app server location is decided).
+  **Render has no Canadian region**; the app server is in Singapore, and Singapore↔Montreal database round trips would
+  make every page slow, so the app server must move too (Render Ohio/Virginia = new services, or a Canadian host).
+
 ## 4. Architecture
 
 ```

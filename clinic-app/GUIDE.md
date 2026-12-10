@@ -106,6 +106,17 @@ It reads `clinic-app\data\clinic.db`, copies all rows (already-encrypted data st
 photos to your Supabase bucket. It is safe to run twice: existing rows are skipped. Keep the same
 `clinic-app\data\secret.key`: it is needed to read the encrypted data. Everyone signs in again afterwards.
 
+### 3.3a Moving to a new Supabase project (for example to the Canada region)
+Supabase can't change the region of an existing project, so you make a new one and copy everything across:
+1. In Supabase, **New project**, region **Canada (Central)**. Write down the database password (letters and numbers only).
+2. Double-click `clinic-app\move-database.bat`. It asks for the new project's connection string (Session pooler),
+   its password, its secret key, and the **old** project's secret key (needed to copy photos and documents).
+3. It saves a backup first, copies every table and every file, checks the row counts match, and then switches
+   `clinic-app\.env` on this PC to the new project (the old lines stay in the file as comments).
+   The old project is only read, never changed. If the new project already has clinics, it refuses.
+4. Put the new `DATABASE_URL` and `SUPABASE_SECRET_KEY` into Render, and change `SUPABASE_URL` in `render.yaml`.
+   Everyone signs in again afterwards. Keep the old project for a couple of weeks before deleting it.
+
 **Forgot your owner password?** In the `owner-panel` folder run:
 ```bash
 node server.js create-admin your@email.com newpassword
