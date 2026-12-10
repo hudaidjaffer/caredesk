@@ -6,14 +6,29 @@ const OCR = (() => {
 
   const LANGS = {
     eng: 'English',
-    'eng+urd': 'English + Urdu',
-    'eng+ara': 'English + Arabic',
-    'eng+hin': 'English + Hindi',
-    'eng+ben': 'English + Bengali',
-    'eng+fas': 'English + Persian',
-    'eng+tur': 'English + Turkish',
+    fra: 'French (Français)',
     'eng+fra': 'English + French',
+    'eng+pan': 'English + Punjabi',
+    'eng+chi_sim': 'English + Chinese (Simplified)',
+    'eng+chi_tra': 'English + Chinese (Traditional)',
+    'eng+tgl': 'English + Tagalog',
     'eng+spa': 'English + Spanish',
+    'eng+ara': 'English + Arabic',
+    'eng+urd': 'English + Urdu',
+    'eng+hin': 'English + Hindi',
+    'eng+guj': 'English + Gujarati',
+    'eng+tam': 'English + Tamil',
+    'eng+fas': 'English + Persian',
+    'eng+vie': 'English + Vietnamese',
+    'eng+kor': 'English + Korean',
+    'eng+ita': 'English + Italian',
+    'eng+por': 'English + Portuguese',
+    'eng+pol': 'English + Polish',
+    'eng+ukr': 'English + Ukrainian',
+    'eng+rus': 'English + Russian',
+    'eng+iku': 'English + Inuktitut',
+    'eng+ben': 'English + Bengali',
+    'eng+tur': 'English + Turkish',
     'eng+deu': 'English + German',
   };
 
@@ -114,7 +129,9 @@ const OCR = (() => {
 
   // ------------------------------------------------------------ field extraction
 
-  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+    // French (janvier, mars, septembre, octobre and novembre already match the English short forms)
+    fév: 2, fev: 2, avr: 4, mai: 5, juin: 6, juil: 7, aoû: 8, aou: 8, déc: 12 };
   const two = (n) => String(n).padStart(2, '0');
 
   function iso(y, m, d) {
@@ -134,11 +151,11 @@ const OCR = (() => {
       const b = Number(m[2]);
       add(m.index, b > 12 && a <= 12 ? iso(m[3], a, b) : iso(m[3], b, a));
     }
-    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?[\s\-.]+([A-Za-z]{3,9})[\s\-.,]+(\d{2,4})\b/g)) {
+    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th|er)?[\s\-.]+(\p{L}{3,9})[\s\-.,]+(\d{2,4})\b/gu)) {
       const mon = MONTHS[m[2].slice(0, 4).toLowerCase()] || MONTHS[m[2].slice(0, 3).toLowerCase()];
       if (mon) add(m.index, iso(m[3], mon, m[1]));
     }
-    for (const m of text.matchAll(/\b([A-Za-z]{3,9})[\s\-.]+(\d{1,2})(?:st|nd|rd|th)?,?[\s\-.]+(\d{4})\b/g)) {
+    for (const m of text.matchAll(/(?<!\p{L})(\p{L}{3,9})[\s\-.]+(\d{1,2})(?:st|nd|rd|th)?,?[\s\-.]+(\d{4})\b/gu)) {
       const mon = MONTHS[m[1].slice(0, 4).toLowerCase()] || MONTHS[m[1].slice(0, 3).toLowerCase()];
       if (mon) add(m.index, iso(m[3], mon, m[2]));
     }
@@ -158,7 +175,7 @@ const OCR = (() => {
     return '';
   }
 
-  const titleCase = (s) => s.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  const titleCase = (s) => s.toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
   const stripTitle = (s) => s.replace(/^(mr|mrs|ms|miss|dr|prof)\.?\s+/i, '').replace(/[^\p{L}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
   function parsePatient(text) {
@@ -168,14 +185,15 @@ const OCR = (() => {
     const email = text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
     if (email) out.email = email[0].toLowerCase();
 
-    const phone = (text.match(/\+?\d[\d\s\-()]{7,}\d/g) || [])
+    const phone = (text.match(/\+?\(?\d[\d\s\-()]{7,}\d/g) || [])
       .map((p) => p.trim())
       .find((p) => { const d = p.replace(/\D/g, ''); return d.length >= 9 && d.length <= 15 && !/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(p); });
     if (phone) out.phone = phone.replace(/\s+/g, ' ');
 
-    let first = labelled(lines, 'first\\s*name|given\\s*names?|forenames?');
-    let last = labelled(lines, 'last\\s*name|surname|family\\s*name');
-    const full = labelled(lines, "patient'?s?\\s*name|full\\s*name|name\\s*of\\s*patient|name");
+    // English and French (Canadian intake forms) labels
+    let first = labelled(lines, 'first\\s*name|given\\s*names?|forenames?|pr[ée]noms?');
+    let last = labelled(lines, 'last\\s*name|surname|family\\s*name|nom\\s*de\\s*famille');
+    const full = labelled(lines, "patient'?s?\\s*name|full\\s*name|name\\s*of\\s*patient|name|nom\\s*(?:du|de\\s*la)\\s*patiente?|nom\\s*complet|nom\\b");
     if (!first && full) {
       const parts = stripTitle(full).split(' ');
       first = parts.shift() || '';
@@ -184,7 +202,7 @@ const OCR = (() => {
     if (first) out.first_name = titleCase(stripTitle(first));
     if (last) out.last_name = titleCase(stripTitle(last));
 
-    const dobLine = lines.find((l) => /\b(d\.?\s?o\.?\s?b|date\s*of\s*birth|birth\s*date|born)\b/i.test(l));
+    const dobLine = lines.find((l) => /\b(d\.?\s?o\.?\s?b|date\s*of\s*birth|birth\s*date|born|date\s*de\s*naissance|n[ée]e?\s+le)\b/i.test(l));
     let dob = dobLine ? findDates(dobLine)[0] : null;
     if (!dob && dobLine) {
       const next = lines[lines.indexOf(dobLine) + 1];
@@ -196,18 +214,18 @@ const OCR = (() => {
     }
     if (dob) out.dob = dob.value;
 
-    const g = text.match(/\b(?:sex|gender)\s*[:.\-]?\s*(male|female|m|f)\b/i);
+    const g = text.match(/\b(?:sex|gender|sexe|genre)\s*[:.\-]?\s*(male|female|homme|femme|masculin|féminin|feminin|m|f|h)(?![\p{L}])/iu);
     if (g) out.gender = /^f/i.test(g[1]) ? 'Female' : 'Male';
 
-    const address = labelled(lines, 'address|residence');
+    const address = labelled(lines, 'address|residence|adresse');
     if (address) out.address = address;
-    const allergies = labelled(lines, 'allerg(?:y|ies)|known\\s*allerg(?:y|ies)');
-    if (allergies && !/^(none|nil|no|n\/a|nkda)\b/i.test(allergies)) out.allergies = allergies;
-    const meds = labelled(lines, 'current\\s*medications?|medications?|medicines?');
-    if (meds && !/^(none|nil|no|n\/a)\b/i.test(meds)) out.medications = meds;
-    const emergency = labelled(lines, 'emergency\\s*contact|next\\s*of\\s*kin');
+    const allergies = labelled(lines, 'allerg(?:y|ies)|known\\s*allerg(?:y|ies)|allergies?\\s*connues?');
+    if (allergies && !/^(none|nil|no|n\/a|nkda|aucune?|non)\b/i.test(allergies)) out.allergies = allergies;
+    const meds = labelled(lines, 'current\\s*medications?|medications?|medicines?|m[ée]dicaments?(?:\\s*actuels)?');
+    if (meds && !/^(none|nil|no|n\/a|aucuns?|non)\b/i.test(meds)) out.medications = meds;
+    const emergency = labelled(lines, "emergency\\s*contact|next\\s*of\\s*kin|contact\\s*d['’]urgence|personne\\s*[àa]\\s*joindre");
     if (emergency) out.emergency_contact = emergency;
-    const insurance = labelled(lines, 'insurance(?:\\s*(?:company|provider|no\\.?|number))?|policy\\s*(?:no\\.?|number)|member\\s*id');
+    const insurance = labelled(lines, 'insurance(?:\\s*(?:company|provider|no\\.?|number))?|policy\\s*(?:no\\.?|number)|member\\s*id|assurances?|num[ée]ro\\s*d[\'’]assurance');
     if (insurance) out.insurance = insurance;
     return out;
   }

@@ -181,6 +181,22 @@ PC must stay on / no sleep (Settings → System → Power).
   on https://caredesk-owner.onrender.com. Note: Render dashboard search did not find the service at first; the owner reached it via Blueprints.
 - Tested: scratchpad `test-book.js` 44/44 (throwaway schema, DATA_DIR in scratchpad so real backups/uploads are untouched).
 
+## 3c. Website: Canada + French (2026-12-10, owner asked)
+
+- Target market on the website is now **Canada** (not Pakistan). `/clinic-management-software-pakistan` 301 → 
+  `/clinic-management-software-canada` (`MOVED` in site.js). Copy mentions GST/HST/PST/QST, English + French documents, Canadian cities.
+  Owner asked to drop "unlimited patients" everywhere on the site and say "no **credit** card needed".
+  Features heading is now "Your whole clinic in one place" (owner asked for something shorter than "Everything a small clinic needs").
+- **Bilingual site**: site.js content is keyed by language (`FEATURES/COMMON_FAQ/WHO/UI` have `en` and `fr`; each `PAGES` entry has
+  `lang` + `alt` = its twin). French pages under `/fr/…`, html lang fr-CA, hreflang en / fr-CA / x-default, sitemap with xhtml:link
+  alternates, language link in the header (FR/EN code under 400px; header "Sign in" hidden under 520px, a "Sign in" line under the hero
+  buttons instead). The FAQ says honestly that the **app itself is English only**. Translating the clinic app UI is not done.
+- "Other languages of Canada": OCR list (frontend/shared/ocr.js `LANGS`) now has French alone, Punjabi, Chinese (simpl./trad.), Tagalog,
+  Gujarati, Tamil, Vietnamese, Korean, Italian, Portuguese, Polish, Ukrainian, Russian, Inuktitut (all exist as @tesseract.js-data packages).
+  Scan-to-fill (`parsePatient`) reads French labels (Prénom, Nom de famille, Date de naissance, Sexe H/F, Adresse, Médicaments…),
+  French month names, "(514) 555-0142" phones; Excel import matches French column names ("Prénom" + "Nom" → Nom = last name).
+- App sign-up page no longer says "Unlimited patients and records" (the trial pill "unlimited use" and trial banner were left as they are).
+
 ## 4. Architecture
 
 ```

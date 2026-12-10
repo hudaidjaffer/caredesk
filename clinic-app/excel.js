@@ -107,20 +107,23 @@ async function reportXlsx(clinic, from, to, productName) {
 // ---------------------------------------------------------------- patient import
 
 const IMPORT_FIELDS = {
-  full_name: { label: 'Full name (split into first/last)', synonyms: ['name', 'full name', 'patient', 'patient name', 'patient full name', 'client', 'client name'] },
-  first_name: { label: 'First name', synonyms: ['first name', 'firstname', 'first', 'given name', 'given names', 'forename', 'fname'] },
-  last_name: { label: 'Last name', synonyms: ['last name', 'lastname', 'surname', 'family name', 'last', 'lname'] },
-  dob: { label: 'Date of birth', synonyms: ['dob', 'date of birth', 'birth date', 'birthdate', 'birthday', 'd.o.b'] },
-  gender: { label: 'Gender', synonyms: ['gender', 'sex'] },
-  phone: { label: 'Phone', synonyms: ['phone', 'mobile', 'cell', 'telephone', 'tel', 'contact', 'contact number', 'phone number', 'mobile number', 'whatsapp'] },
-  email: { label: 'Email', synonyms: ['email', 'e-mail', 'email address', 'mail'] },
-  address: { label: 'Address', synonyms: ['address', 'home address', 'street', 'residence'] },
-  emergency_contact: { label: 'Emergency contact', synonyms: ['emergency contact', 'emergency', 'next of kin', 'kin'] },
-  insurance: { label: 'Insurance', synonyms: ['insurance', 'insurer', 'policy', 'policy number', 'insurance number', 'payer'] },
-  allergies: { label: 'Allergies', synonyms: ['allergies', 'allergy', 'allergic to'] },
-  medical_history: { label: 'Medical history', synonyms: ['medical history', 'history', 'conditions', 'medical conditions', 'diagnosis'] },
-  medications: { label: 'Medications', synonyms: ['medications', 'medication', 'medicines', 'drugs', 'current medications'] },
-  notes: { label: 'Notes', synonyms: ['notes', 'note', 'comments', 'remarks'] },
+  // English and French (Canada) column names
+  full_name: { label: 'Full name (split into first/last)', synonyms: ['name', 'full name', 'patient', 'patient name', 'patient full name', 'client', 'client name',
+    'nom', 'nom complet', 'nom du patient', 'nom de la patiente', 'patiente', 'nom du client'] },
+  first_name: { label: 'First name', synonyms: ['first name', 'firstname', 'first', 'given name', 'given names', 'forename', 'fname', 'prénom', 'prenom', 'prénoms'] },
+  last_name: { label: 'Last name', synonyms: ['last name', 'lastname', 'surname', 'family name', 'last', 'lname', 'nom de famille'] },
+  dob: { label: 'Date of birth', synonyms: ['dob', 'date of birth', 'birth date', 'birthdate', 'birthday', 'd.o.b', 'date de naissance', 'naissance', 'né le', 'née le', 'ddn'] },
+  gender: { label: 'Gender', synonyms: ['gender', 'sex', 'sexe', 'genre'] },
+  phone: { label: 'Phone', synonyms: ['phone', 'mobile', 'cell', 'telephone', 'tel', 'contact', 'contact number', 'phone number', 'mobile number', 'whatsapp',
+    'téléphone', 'tél', 'cellulaire', 'portable', 'numéro de téléphone'] },
+  email: { label: 'Email', synonyms: ['email', 'e-mail', 'email address', 'mail', 'courriel', 'adresse courriel', 'adresse électronique'] },
+  address: { label: 'Address', synonyms: ['address', 'home address', 'street', 'residence', 'adresse', 'adresse postale'] },
+  emergency_contact: { label: 'Emergency contact', synonyms: ['emergency contact', 'emergency', 'next of kin', 'kin', "contact d'urgence", 'personne à joindre', "en cas d'urgence"] },
+  insurance: { label: 'Insurance', synonyms: ['insurance', 'insurer', 'policy', 'policy number', 'insurance number', 'payer', 'assurance', 'assureur', "numéro d'assurance"] },
+  allergies: { label: 'Allergies', synonyms: ['allergies', 'allergy', 'allergic to', 'allergie', 'allergique à'] },
+  medical_history: { label: 'Medical history', synonyms: ['medical history', 'history', 'conditions', 'medical conditions', 'diagnosis', 'antécédents', 'antécédents médicaux', 'diagnostic'] },
+  medications: { label: 'Medications', synonyms: ['medications', 'medication', 'medicines', 'drugs', 'current medications', 'médicaments', 'médicament', 'médicaments actuels'] },
+  notes: { label: 'Notes', synonyms: ['notes', 'note', 'comments', 'remarks', 'remarques', 'commentaires'] },
 };
 
 const pending = new Map();   // token -> { clinicId, headers, rows, expires }
@@ -177,7 +180,11 @@ function suggestMapping(headers) {
     if (idx >= 0) { mapping[field] = idx; used.add(idx); }
   }
   // a single "Name" column means full name unless first/last columns exist
-  if (mapping.first_name != null && mapping.full_name != null) delete mapping.full_name;
+  // (French sheets: "Prénom" + "Nom" means Nom is the last name)
+  if (mapping.first_name != null && mapping.full_name != null) {
+    if (mapping.last_name == null && compact(headers[mapping.full_name]) === 'nom') mapping.last_name = mapping.full_name;
+    delete mapping.full_name;
+  }
   return mapping;
 }
 

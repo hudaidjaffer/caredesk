@@ -238,7 +238,12 @@ The clinic site's address now shows a public website that search engines can rea
 | `/dental-clinic-software` | dental clinic software, dental practice management |
 | `/physiotherapy-clinic-software` | physiotherapy clinic software, physio practice software |
 | `/therapy-practice-software` | therapy / counselling practice software |
-| `/clinic-management-software-pakistan` | clinic software Pakistan, Lahore, Karachi, Islamabad |
+| `/clinic-management-software-canada` | clinic software Canada, Toronto, Montreal, Vancouver, Calgary |
+
+Every page also has a **French (Canada)** version, reached with the "Français" link at the top:
+`/fr`, `/fr/logiciel-clinique-dentaire`, `/fr/logiciel-physiotherapie`, `/fr/logiciel-therapeutes`,
+`/fr/logiciel-gestion-clinique-canada`. Google is told which page is the English or French twin of which.
+The old Pakistan page address now sends visitors (and Google) to the Canada page. The clinic app itself is still in English.
 
 Also: `/robots.txt`, `/sitemap.xml`, titles and descriptions for Google, structured data, and a real "not found" page.
 The product name and support contact on the pages come from owner panel → Settings.
